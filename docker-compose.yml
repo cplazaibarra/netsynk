@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  sync-inventario:
+    build: .
+    container_name: sync-inventario
+    restart: always
+    # Nmap requiere acceder a las interfaces de red reales del host para el escaneo ARP
+    network_mode: host
+    volumes:
+      # Montar la base de datos local para no perder configuraciones ni historial
+      - ./sync_inventario.db:/app/sync_inventario.db
+      # Sincronizar la zona horaria del host con el contenedor
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro

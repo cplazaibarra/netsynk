@@ -1,0 +1,2057 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sync-inventario — CMDB Unificado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ──────────────────── RESET & BASE ──────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-base:      #0a0e1a;
+  --bg-surface:   #0f1526;
+  --bg-card:      #141d35;
+  --bg-hover:     #1a2540;
+  --bg-input:     #0c1220;
+  --border:       #1e2d50;
+  --border-light: #253557;
+
+  --accent:       #3b82f6;
+  --accent-glow:  rgba(59,130,246,.25);
+  --accent-dark:  #1d4ed8;
+
+  --green:        #22c55e;
+  --green-glow:   rgba(34,197,94,.2);
+  --yellow:       #f59e0b;
+  --red:          #ef4444;
+  --red-glow:     rgba(239,68,68,.2);
+  --purple:       #a855f7;
+  --cyan:         #06b6d4;
+
+  --text-primary:   #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted:     #475569;
+
+  --radius:   10px;
+  --radius-lg: 16px;
+  --shadow:   0 4px 24px rgba(0,0,0,.4);
+  --shadow-lg:0 8px 48px rgba(0,0,0,.6);
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.6;
+  font-size: 14px;
+}
+
+/* ──────────────────── SCROLLBAR ──────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-base); }
+::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+
+/* ──────────────────── LAYOUT ──────────────────── */
+.app-wrapper { display: flex; flex-direction: column; min-height: 100vh; }
+
+/* ──────────────────── TOPBAR ──────────────────── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  height: 60px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(8px);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo-icon {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--accent), var(--purple));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  box-shadow: 0 0 16px var(--accent-glow);
+}
+.logo-text {
+  font-size: 16px;
+  font-weight: 700;
+  background: linear-gradient(90deg, #e2e8f0, var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -.3px;
+}
+.logo-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 400;
+  letter-spacing: .5px;
+  -webkit-text-fill-color: var(--text-muted);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sync-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.status-dot.running {
+  background: var(--yellow);
+  box-shadow: 0 0 8px var(--yellow);
+  animation: pulse 1s ease-in-out infinite;
+}
+.status-dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green-glow); }
+.status-dot.error { background: var(--red); }
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ──────────────────── BUTTONS ──────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all .2s;
+  text-decoration: none;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+  color: #fff;
+  box-shadow: 0 2px 12px var(--accent-glow);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px var(--accent-glow); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+.btn-danger {
+  background: rgba(239,68,68,.15);
+  color: var(--red);
+  border: 1px solid rgba(239,68,68,.3);
+}
+.btn-danger:hover { background: rgba(239,68,68,.25); }
+
+.btn-sm { padding: 4px 12px; font-size: 12px; }
+.btn-xs { padding: 3px 8px; font-size: 11px; border-radius: 6px; }
+
+/* ──────────────────── MAIN CONTENT ──────────────────── */
+.main { flex: 1; padding: 28px; max-width: 1600px; margin: 0 auto; width: 100%; }
+
+/* ──────────────────── STAT CARDS ──────────────────── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  transition: border-color .2s, transform .2s;
+}
+.stat-card:hover { border-color: var(--border-light); transform: translateY(-2px); }
+
+.stat-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+.stat-icon.blue   { background: rgba(59,130,246,.15); }
+.stat-icon.green  { background: rgba(34,197,94,.15);  }
+.stat-icon.purple { background: rgba(168,85,247,.15); }
+.stat-icon.cyan   { background: rgba(6,182,212,.15);  }
+.stat-icon.yellow { background: rgba(245,158,11,.15); }
+
+.stat-val {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* ──────────────────── SYNC BAR ──────────────────── */
+.sync-bar {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.sync-info { display: flex; flex-direction: column; gap: 4px; }
+.sync-info-title { font-weight: 600; font-size: 15px; }
+.sync-info-sub { font-size: 12px; color: var(--text-secondary); }
+.sync-actions { display: flex; gap: 10px; align-items: center; }
+
+/* ──────────────────── TABS ──────────────────── */
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+.tab-btn {
+  padding: 10px 20px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .2s;
+  margin-bottom: -1px;
+}
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.tab-btn:hover:not(.active) { color: var(--text-primary); }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ──────────────────── INVENTORY TABLE ──────────────────── */
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  width: 300px;
+}
+.search-box input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  width: 100%;
+}
+.search-box span { color: var(--text-muted); font-size: 14px; }
+
+.filter-pills {
+  display: flex;
+  gap: 6px;
+}
+.pill {
+  padding: 5px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all .2s;
+}
+.pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pill:hover:not(.active) { border-color: var(--border-light); color: var(--text-primary); }
+
+.table-wrap {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+table { width: 100%; border-collapse: collapse; }
+thead {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+th:hover { color: var(--text-secondary); }
+th.sorted { color: var(--accent); }
+
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background .15s;
+}
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--bg-hover); }
+
+td {
+  padding: 11px 16px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  vertical-align: middle;
+}
+td.mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+td .bold { color: var(--text-primary); font-weight: 600; }
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge-wazuh  { background: rgba(59,130,246,.15); color: var(--accent);  border: 1px solid rgba(59,130,246,.3); }
+.badge-both   { background: rgba(168,85,247,.15); color: var(--purple);  border: 1px solid rgba(168,85,247,.3); }
+.badge-nmap   { background: rgba(6,182,212,.15);  color: var(--cyan);    border: 1px solid rgba(6,182,212,.3); }
+.badge-online  { background: rgba(34,197,94,.12); color: var(--green);   border: 1px solid rgba(34,197,94,.25); }
+.badge-offline { background: rgba(239,68,68,.12); color: var(--red);     border: 1px solid rgba(239,68,68,.25); }
+.badge-unknown { background: rgba(71,85,105,.2);  color: var(--text-muted); border: 1px solid var(--border); }
+
+.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+/* ──────────────────── INLINE EDIT ──────────────────── */
+.editable-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 120px;
+}
+.editable-val {
+  flex: 1;
+  cursor: default;
+  min-height: 20px;
+}
+.editable-val.empty { color: var(--text-muted); font-style: italic; }
+.edit-icon {
+  opacity: 0;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: opacity .2s;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+tr:hover .edit-icon { opacity: 1; }
+.edit-icon:hover { background: var(--bg-hover); color: var(--accent); }
+
+/* ──────────────────── MODAL ──────────────────── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.7);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  width: 100%;
+  max-width: 520px;
+  box-shadow: var(--shadow-lg);
+  animation: slideUp .2s ease;
+}
+@keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+.modal-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.modal-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 400;
+}
+
+.form-grid { display: flex; flex-direction: column; gap: 14px; }
+
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+.form-input, .form-select, .form-textarea {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+  width: 100%;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+.form-select option { background: var(--bg-card); }
+.form-textarea { resize: vertical; min-height: 70px; }
+.form-hint { font-size: 11px; color: var(--text-muted); }
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+/* ──────────────────── CONFIG PANEL ──────────────────── */
+.config-layout {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 20px;
+}
+.config-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.config-nav-btn {
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all .15s;
+}
+.config-nav-btn.active { background: var(--bg-hover); color: var(--text-primary); }
+.config-nav-btn:hover:not(.active) { background: var(--bg-hover); }
+
+.config-section { display: none; }
+.config-section.active { display: block; }
+
+.config-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+}
+.config-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-row-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+.test-result {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  display: none;
+}
+.test-result.ok    { background: rgba(34,197,94,.15); color: var(--green); display: block; }
+.test-result.error { background: rgba(239,68,68,.15); color: var(--red);   display: block; }
+
+/* ──────────────────── SEGMENTS ──────────────────── */
+.segment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.segment-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+.segment-info { flex: 1; }
+.segment-name { font-weight: 600; color: var(--text-primary); font-size: 13px; }
+.segment-net  { font-size: 12px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+.segment-actions { display: flex; gap: 6px; }
+
+.toggle-switch {
+  width: 36px; height: 20px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  position: relative;
+  transition: background .2s;
+}
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  width: 14px; height: 14px;
+  background: var(--text-muted);
+  border-radius: 50%;
+  top: 2px; left: 2px;
+  transition: all .2s;
+}
+.toggle-switch.on { background: var(--accent); border-color: var(--accent); }
+.toggle-switch.on::after { background: #fff; left: 18px; }
+
+/* ──────────────────── LOGS ──────────────────── */
+.log-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.log-console {
+  background: #070b14;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  height: 520px;
+  overflow-y: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.log-line { display: flex; gap: 10px; padding: 1px 0; }
+.log-ts    { color: #334155; flex-shrink: 0; }
+.log-src   { flex-shrink: 0; min-width: 50px; font-weight: 600; }
+.log-src.wazuh  { color: var(--accent); }
+.log-src.nmap   { color: var(--cyan);   }
+.log-src.itop   { color: var(--purple); }
+.log-src.system { color: var(--text-muted); }
+.log-msg        { color: var(--text-secondary); flex: 1; word-break: break-all; }
+.log-msg.ERROR  { color: var(--red); }
+.log-msg.WARN   { color: var(--yellow); }
+.log-msg.INFO   { color: var(--text-secondary); }
+
+/* ──────────────────── EMPTY STATE ──────────────────── */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+}
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state .title { font-size: 16px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+.empty-state .sub   { font-size: 13px; }
+
+/* ──────────────────── TOAST ──────────────────── */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-size: 13px;
+  box-shadow: var(--shadow);
+  animation: slideIn .25s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 240px;
+}
+.toast.ok    { border-left: 3px solid var(--green);  }
+.toast.error { border-left: 3px solid var(--red);    }
+.toast.info  { border-left: 3px solid var(--accent); }
+@keyframes slideIn { from{transform:translateX(20px);opacity:0} to{transform:translateX(0);opacity:1} }
+
+/* ──────────────────── RESPONSIVE ──────────────────── */
+@media (max-width: 900px) {
+  .config-layout { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  .search-box { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+
+<!-- ══════════ TOPBAR ══════════ -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-icon">🗂️</div>
+    <div>
+      <div class="logo-text">Sync-inventario</div>
+      <div class="logo-sub">CMDB Unificado — Wazuh + Nmap</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div style="background:var(--bg-card);border:1px solid var(--border);padding:6px 12px;border-radius:6px;font-size:12px;display:flex;align-items:center;gap:8px;color:var(--text-secondary);margin-right:10px">
+      <span>🕒 Hora Servidor:</span>
+      <strong id="serverTimeLabel" style="color:var(--text-primary);font-family:monospace;font-size:13px">—</strong>
+    </div>
+    <div class="sync-status">
+      <span class="status-dot" id="globalDot"></span>
+      <span id="globalStatus">Iniciando...</span>
+    </div>
+    <button class="btn btn-primary" id="syncNowBtn" onclick="syncNow()">
+      ⚡ Sincronizar Ahora
+    </button>
+    <button class="btn" id="syncStopBtn" onclick="syncStop()" style="display:none; background:#ef4444; color:white; border-color:#ef4444; margin-left:8px; padding: 10px 16px; font-weight: 600;">
+      🛑 Detener
+    </button>
+    <button class="btn btn-ghost" onclick="logout()" title="Cerrar Sesión" style="padding: 8px 12px; margin-left: 4px;">🚪 Salir</button>
+  </div>
+</header>
+
+<!-- ══════════ MAIN ══════════ -->
+<main class="main">
+
+  <!-- STAT CARDS -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon blue">🖥️</div>
+      <div>
+        <div class="stat-val" id="statTotal">—</div>
+        <div class="stat-label">Total equipos</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green">✅</div>
+      <div>
+        <div class="stat-val" id="statOnline">—</div>
+        <div class="stat-label">Online ahora</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon purple">🤖</div>
+      <div>
+        <div class="stat-val" id="statWazuh">—</div>
+        <div class="stat-label">Con agente Wazuh</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon cyan">🌐</div>
+      <div>
+        <div class="stat-val" id="statNmap">—</div>
+        <div class="stat-label">Solo Nmap (sin agente)</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon yellow">🕒</div>
+      <div>
+        <div class="stat-val" style="font-size:14px;line-height:1.4" id="statNext">—</div>
+        <div class="stat-label">Próxima sincronización</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('tab-inventory', this)">📋 Inventario</button>
+    <button class="tab-btn" onclick="showTab('tab-config', this)">⚙️ Configuración</button>
+    <button class="tab-btn" onclick="showTab('tab-logs', this)">📄 Logs</button>
+  </div>
+
+  <!-- ════════════ TAB: INVENTORY ════════════ -->
+  <div class="tab-panel active" id="tab-inventory">
+    <div class="table-toolbar">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="Buscar por nombre, IP, MAC, responsable..." oninput="filterTable()">
+      </div>
+      <div class="filter-pills">
+        <button class="pill active" onclick="setFilter('all',this)">Todos</button>
+        <button class="pill" onclick="setFilter('wazuh',this)">Wazuh</button>
+        <button class="pill" onclick="setFilter('both',this)">Ambos</button>
+        <button class="pill" onclick="setFilter('nmap',this)">Solo Nmap</button>
+        <button class="pill" onclick="setFilter('online',this)">🟢 Online</button>
+        <button class="pill" onclick="setFilter('offline',this)">🔴 Offline</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="devTable">
+        <thead>
+          <tr>
+            <th onclick="sortTable('status')">Estado</th>
+            <th onclick="sortTable('hostname')">Nombre / Alias</th>
+            <th onclick="sortTable('ip')">IP</th>
+            <th onclick="sortTable('mac')">MAC</th>
+            <th onclick="sortTable('source')">Fuente</th>
+            <th onclick="sortTable('owner')">Responsable</th>
+            <th onclick="sortTable('group_name')">Grupo</th>
+            <th>OS / CPU / RAM</th>
+            <th onclick="sortTable('last_seen')">Último visto</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="devBody">
+          <tr><td colspan="10"><div class="empty-state"><div class="icon">⏳</div><div class="title">Cargando inventario...</div></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ════════════ TAB: CONFIG ════════════ -->
+  <div class="tab-panel" id="tab-config">
+    <div class="config-layout">
+      <nav class="config-sidebar">
+        <button class="config-nav-btn active" onclick="showConfig('cfg-wazuh',this)">🤖 Wazuh API</button>
+        <button class="config-nav-btn" onclick="showConfig('cfg-itop',this)">🗄️ iTop API</button>
+        <button class="config-nav-btn" onclick="showConfig('cfg-segments',this)">🌐 Segmentos de Red</button>
+        <button class="config-nav-btn" onclick="showConfig('cfg-schedule',this)">🕒 Programación</button>
+        <button class="config-nav-btn" onclick="showConfig('cfg-security',this)">🔒 Seguridad</button>
+      </nav>
+
+      <div>
+        <!-- WAZUH -->
+        <div class="config-section active" id="cfg-wazuh">
+          <div class="config-card">
+            <div class="config-card-title">🤖 Configuración de Wazuh API</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">URL del Wazuh Manager</label>
+                <input type="text" class="form-input" id="wazuh_url" placeholder="https://localhost:55000">
+                <div class="form-hint">URL base de la API REST de Wazuh (incluye puerto)</div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Usuario</label>
+                  <input type="text" class="form-input" id="wazuh_user" placeholder="wazuh-wui">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Contraseña</label>
+                  <input type="password" class="form-input" id="wazuh_password">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">
+                  <input type="checkbox" id="sync_software" style="margin-right:6px">
+                  Sincronizar inventario de software (paquetes instalados)
+                </label>
+              </div>
+              <div id="wazuhTestResult" class="test-result"></div>
+              <div style="display:flex;gap:10px">
+                <button class="btn btn-ghost" onclick="testWazuh()">🔌 Probar Conexión</button>
+                <button class="btn btn-primary" onclick="saveSettings()">💾 Guardar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ITOP -->
+        <div class="config-section" id="cfg-itop">
+          <div class="config-card">
+            <div class="config-card-title">🗄️ Configuración de iTop API</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">URL REST de iTop</label>
+                <input type="text" class="form-input" id="itop_url" placeholder="http://localhost:8080/webservices/rest.php">
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Usuario</label>
+                  <input type="text" class="form-input" id="itop_user" placeholder="admin">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Contraseña</label>
+                  <input type="password" class="form-input" id="itop_password">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Organización</label>
+                  <input type="text" class="form-input" id="itop_org" placeholder="My Company/Department">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Clase de CI (dispositivo)</label>
+                  <select class="form-select" id="device_class">
+                    <option value="Server">Server</option>
+                    <option value="NetworkDevice">NetworkDevice</option>
+                    <option value="PC">PC</option>
+                    <option value="VirtualMachine">VirtualMachine</option>
+                  </select>
+                </div>
+              </div>
+              <div id="itopTestResult" class="test-result"></div>
+              <div style="display:flex;gap:10px">
+                <button class="btn btn-ghost" onclick="testItop()">🔌 Probar Conexión</button>
+                <button class="btn btn-primary" onclick="saveSettings()">💾 Guardar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEGMENTS -->
+        <div class="config-section" id="cfg-segments">
+          <div class="config-card">
+            <div class="config-card-title">🌐 Segmentos de Red para Nmap</div>
+            <div class="form-hint" style="margin-bottom:16px;color:var(--text-secondary)">
+              Define las subredes que se escanearán con Nmap para descubrir equipos sin agente Wazuh.
+              Formato CIDR, ej: <code style="color:var(--cyan)">192.168.1.0/24</code>
+            </div>
+            <div class="segment-list" id="segmentList"></div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <input type="text" class="form-input" id="newSegName" placeholder="Nombre (ej: LAN Oficina)" style="width:200px">
+              <input type="text" class="form-input" id="newSegNet"  placeholder="CIDR (ej: 192.168.1.0/24)" style="width:200px">
+              <button class="btn btn-primary" onclick="addSegment()">+ Añadir</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCHEDULE -->
+        <div class="config-section" id="cfg-schedule">
+          <div class="config-card">
+            <div class="config-card-title">🕒 Programación de Sincronización</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Tipo de programación</label>
+                <select class="form-select" id="schedule_type" onchange="toggleScheduleUI()">
+                  <option value="daily">Diario a una hora fija</option>
+                  <option value="interval">Intervalo en minutos</option>
+                </select>
+              </div>
+              <div class="form-group" id="schedTimePicker">
+                <label class="form-label">Hora de ejecución diaria</label>
+                <input type="time" class="form-input" id="schedule_time" value="02:00">
+              </div>
+              <div class="form-group" id="schedIntervalPicker" style="display:none">
+                <label class="form-label">Intervalo (minutos)</label>
+                <input type="number" class="form-input" id="schedule_interval" min="5" max="1440" value="60">
+              </div>
+              <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:13px">
+                <span style="color:var(--text-muted)">Próxima sincronización:</span>
+                <strong id="nextSyncLabel" style="color:var(--accent);margin-left:8px">—</strong>
+              </div>
+              <button class="btn btn-primary" style="align-self:start" onclick="saveSettings()">💾 Guardar programación</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECURITY -->
+        <div class="config-section" id="cfg-security">
+          <div class="config-card">
+            <div class="config-card-title">🔒 Seguridad y Acceso</div>
+            <div class="form-hint" style="margin-bottom:16px;color:var(--text-secondary)">
+              Actualiza la contraseña de tu cuenta de acceso actual.
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Nueva Contraseña</label>
+                <input type="password" class="form-input" id="admin_password" placeholder="Ingresa tu nueva contraseña">
+              </div>
+            </div>
+            <div style="margin-top:20px; margin-bottom: 30px;">
+              <button class="btn btn-primary" onclick="saveSecuritySettings()">💾 Guardar Contraseña</button>
+            </div>
+
+            <!-- Block only visible to admins -->
+            <div id="adminUserManagementBlock" style="display:none; border-top: 1px solid var(--border); padding-top: 24px; margin-top: 24px;">
+              <div class="config-card-title">👥 Gestión de Usuarios del Sistema</div>
+              <div class="form-hint" style="margin-bottom:16px;color:var(--text-secondary)">
+                Crea y elimina cuentas de usuario para acceder al panel.
+              </div>
+              
+              <!-- Users Table -->
+              <table class="devices-table" style="margin-bottom:20px; width:100%">
+                <thead>
+                  <tr>
+                    <th>Usuario</th>
+                    <th>Rol</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="userTableBody">
+                  <!-- JS populated -->
+                </tbody>
+              </table>
+
+              <!-- Add User Form -->
+              <div style="background:var(--bg-input); padding:16px; border:1px solid var(--border); border-radius:8px;">
+                <h4 style="margin-bottom:12px; font-size:13px; font-weight:600;">➕ Agregar Nuevo Usuario</h4>
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+                  <input type="text" class="form-input" id="newUserUsername" placeholder="Usuario" style="width:150px">
+                  <input type="password" class="form-input" id="newUserPassword" placeholder="Contraseña" style="width:150px">
+                  <select class="form-select" id="newUserRole" style="width:150px">
+                    <option value="read-only">Solo Lectura</option>
+                    <option value="admin">Administrador</option>
+                  </select>
+                  <button class="btn btn-primary" onclick="addUser()">+ Crear</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════ TAB: LOGS ════════════ -->
+  <div class="tab-panel" id="tab-logs">
+    <div class="log-toolbar">
+      <button class="pill active" onclick="setLogFilter('ALL',this)">Todos</button>
+      <button class="pill" onclick="setLogFilter('INFO',this)">INFO</button>
+      <button class="pill" onclick="setLogFilter('WARN',this)">⚠️ WARN</button>
+      <button class="pill" onclick="setLogFilter('ERROR',this)">🔴 ERROR</button>
+      <button class="btn btn-ghost btn-sm" onclick="clearLogs()">🗑️ Limpiar vista</button>
+      <button class="btn btn-ghost btn-sm" id="clearDbLogsBtn" onclick="clearDbLogs()" style="color:#ef4444; border-color:rgba(239,68,68,0.2); display:none; margin-left:4px;">🗑️ Borrar Historial de Logs</button>
+      <label style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary)">
+        <input type="checkbox" id="autoScroll" checked> Auto-scroll
+      </label>
+      <button class="btn btn-ghost btn-sm" onclick="loadLogs()">🔄 Actualizar</button>
+    </div>
+    <div class="log-console" id="logConsole"></div>
+  </div>
+
+</main>
+</div>
+
+<!-- ══════════ EDIT MODAL ══════════ -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-title">
+      ✏️ Editar Dispositivo
+      <span class="modal-sub" id="editModalMac"></span>
+    </div>
+    <input type="hidden" id="editMac">
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Nombre / Alias</label>
+        <input type="text" class="form-input" id="editAlias" placeholder="Nombre amigable del equipo">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Responsable</label>
+        <input type="text" class="form-input" id="editOwner" placeholder="Nombre del responsable">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Grupo / Departamento</label>
+        <input type="text" class="form-input" id="editGroup" placeholder="TI, RRHH, Finanzas...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notas</label>
+        <textarea class="form-textarea" id="editNotes" placeholder="Observaciones adicionales..."></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveDevice()">💾 Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ AVAILABILITY HISTORY MODAL ══════════ -->
+<div class="modal-overlay" id="historyModal">
+  <div class="modal" style="max-width: 650px;">
+    <div class="modal-title" style="margin-bottom:12px; justify-content:space-between; display:flex; align-items:center; width:100%;">
+      <div>
+        📊 Historial de Disponibilidad
+        <div class="modal-sub" id="historyModalTitle"></div>
+      </div>
+      <button onclick="closeHistoryModal()" style="background:none; border:none; color:var(--text-secondary); font-size:24px; cursor:pointer; line-height:1;">&times;</button>
+    </div>
+    
+    <!-- metrics -->
+    <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-input); padding:16px; border-radius:8px; border:1px solid var(--border); margin-bottom:16px;">
+      <div>
+        <span style="font-size:11px; color:var(--text-secondary); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Disponibilidad (Uptime)</span>
+        <div style="font-size:32px; font-weight:700; color:var(--green); margin-top:2px;" id="historyUptimePercent">--%</div>
+      </div>
+      <div style="text-align:right;">
+        <span style="font-size:11px; color:var(--text-secondary); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Último Registro</span>
+        <div style="font-size:16px; font-weight:600; margin-top:4px;" id="historyLastStatus">Desconocido</div>
+      </div>
+    </div>
+
+    <!-- line/step chart canvas -->
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <label style="font-weight:600; font-size:13px; color:var(--text-primary);">Comportamiento Histórico (Últimos 20 escaneos)</label>
+      <div style="background:var(--bg-input); padding:16px; border-radius:8px; border:1px solid var(--border); display:flex; justify-content:center; align-items:center; overflow:hidden;">
+        <canvas id="uptime-chart" width="580" height="180" style="width:100%; max-width:580px; height:180px;"></canvas>
+      </div>
+    </div>
+    <div class="modal-actions" style="margin-top:20px;">
+      <button class="btn btn-ghost" onclick="closeHistoryModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TOAST CONTAINER ══════════ -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════
+let allDevices   = [];
+let currentFilter = 'all';
+let logFilter     = 'ALL';
+let sortCol       = 'status';
+let sortDir       = 1;
+let statsInterval = null;
+let logInterval   = null;
+
+// ══════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════
+let currentUser = null;
+
+// ══════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  // Cargar perfil del usuario actual primero, luego habilitar la UI adecuada
+  fetch('/api/me')
+    .then(r => {
+      if (r.status === 401) {
+        window.location.reload();
+        return;
+      }
+      return r.json();
+    })
+    .then(user => {
+      if (!user) return;
+      currentUser = user;
+      applyUserPermissions();
+      
+      loadSettings();
+      loadDevices();
+      loadSegments();
+      loadLogs();
+      refreshStats();
+      statsInterval = setInterval(refreshStats, 8000);
+      logInterval   = setInterval(loadLogs, 6000);
+    })
+    .catch(() => {
+      // Fallback si falla
+      loadSettings();
+      loadDevices();
+      loadSegments();
+      loadLogs();
+      refreshStats();
+    });
+});
+
+// ══════════════════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════════════════
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (btn) {
+    btn.classList.add('active');
+  } else {
+    // Buscar el botón correspondiente por atributo onclick
+    const btns = document.querySelectorAll('.tab-btn');
+    for (let b of btns) {
+      if (b.getAttribute('onclick') && b.getAttribute('onclick').includes(id)) {
+        b.classList.add('active');
+        break;
+      }
+    }
+  }
+  if (id === 'tab-logs') loadLogs();
+}
+
+function showConfig(id, btn) {
+  document.querySelectorAll('.config-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.config-nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════
+//  STATS
+// ══════════════════════════════════════════════════════
+async function refreshStats() {
+  try {
+    const r = await fetch('/api/stats');
+    if (r.status === 401) {
+      window.location.reload();
+      return;
+    }
+    const s = await r.json();
+    
+    if (s.server_time) {
+      startServerClock(s.server_time);
+    }
+    
+    document.getElementById('statTotal').textContent  = s.total;
+    document.getElementById('statOnline').textContent = s.online;
+    document.getElementById('statWazuh').textContent  = s.wazuh;
+    document.getElementById('statNmap').textContent   = s.nmap_only;
+
+    const dot    = document.getElementById('globalDot');
+    const status = document.getElementById('globalStatus');
+    const next   = document.getElementById('nextSyncLabel');
+    const nxtLbl = document.getElementById('statNext');
+
+    if (s.sync_in_progress) {
+      dot.className   = 'status-dot running';
+      status.textContent = 'Sincronizando...';
+    } else if (s.last_sync_status && s.last_sync_status.startsWith('OK')) {
+      dot.className   = 'status-dot ok';
+      status.textContent = `OK · ${s.last_sync_time}`;
+    } else if (s.last_sync_status && s.last_sync_status.startsWith('ERROR')) {
+      dot.className   = 'status-dot error';
+      status.textContent = 'Error · ' + s.last_sync_time;
+    } else {
+      dot.className   = 'status-dot';
+      status.textContent = 'En espera';
+    }
+
+    const nxtTime = s.next_sync_time ? s.next_sync_time : '—';
+    if (next)   next.textContent   = nxtTime;
+    if (nxtLbl) nxtLbl.textContent = nxtTime.split(' ')[1] || nxtTime;
+
+    const btn = document.getElementById('syncNowBtn');
+    const stopBtn = document.getElementById('syncStopBtn');
+    btn.disabled = s.sync_in_progress;
+    
+    if (currentUser && currentUser.role === 'admin') {
+      if (s.sync_in_progress) {
+        btn.textContent = '⏳ Sincronizando...';
+        if (stopBtn) {
+          stopBtn.style.display = 'inline-block';
+          stopBtn.disabled = false;
+          stopBtn.textContent = '🛑 Detener';
+        }
+      } else {
+        btn.textContent = '⚡ Sincronizar Ahora';
+        if (stopBtn) stopBtn.style.display = 'none';
+      }
+    } else {
+      btn.style.display = 'none';
+      if (stopBtn) stopBtn.style.display = 'none';
+    }
+    
+    if (!s.sync_in_progress) {
+      loadDevices();
+    }
+  } catch(_) {}
+}
+
+// ══════════════════════════════════════════════════════
+//  SYNC
+// ══════════════════════════════════════════════════════
+async function syncNow() {
+  const btn = document.getElementById('syncNowBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Iniciando...';
+  try {
+    const res = await fetch('/api/sync/now', { method: 'POST' }).then(r => r.json());
+    if (res.success) {
+      toast('✅ Sincronización iniciada. Revisa los logs.', 'ok');
+      showTab('tab-logs');
+    } else {
+      toast('⚠️ ' + (res.message || res.error || 'Error al iniciar sync'), 'error');
+    }
+  } catch(e) {
+    toast('❌ Error al iniciar sync', 'error');
+  }
+  setTimeout(refreshStats, 1500);
+}
+
+// ══════════════════════════════════════════════════════
+//  DEVICES
+// ══════════════════════════════════════════════════════
+async function loadDevices() {
+  try {
+    const r = await fetch('/api/devices');
+    if (r.status === 401) {
+      window.location.reload();
+      return;
+    }
+    allDevices = await r.json();
+    renderDevices();
+  } catch(_) {}
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-pills .pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  renderDevices();
+}
+
+function filterTable() {
+  renderDevices();
+}
+
+function sortTable(col) {
+  if (sortCol === col) sortDir *= -1;
+  else { sortCol = col; sortDir = 1; }
+  document.querySelectorAll('th').forEach(t => t.classList.remove('sorted'));
+  renderDevices();
+}
+
+function renderDevices() {
+  const q    = (document.getElementById('searchInput').value || '').toLowerCase();
+  const body = document.getElementById('devBody');
+
+  let data = allDevices.filter(d => {
+    if (currentFilter === 'online')  return d.status === 'online';
+    if (currentFilter === 'offline') return d.status === 'offline';
+    if (currentFilter === 'wazuh')   return d.source === 'wazuh';
+    if (currentFilter === 'both')    return d.source === 'both';
+    if (currentFilter === 'nmap')    return d.source === 'nmap';
+    return true;
+  });
+
+  if (q) {
+    data = data.filter(d =>
+      (d.hostname||'').toLowerCase().includes(q) ||
+      (d.alias||'').toLowerCase().includes(q) ||
+      (d.ip||'').includes(q) ||
+      (d.mac||'').toLowerCase().includes(q) ||
+      (d.owner||'').toLowerCase().includes(q) ||
+      (d.group_name||'').toLowerCase().includes(q) ||
+      (d.vendor||'').toLowerCase().includes(q)
+    );
+  }
+
+  data.sort((a,b) => {
+    const va = (a[sortCol]||'').toString().toLowerCase();
+    const vb = (b[sortCol]||'').toString().toLowerCase();
+    return va < vb ? -sortDir : va > vb ? sortDir : 0;
+  });
+
+  if (!data.length) {
+    body.innerHTML = `<tr><td colspan="10">
+      <div class="empty-state">
+        <div class="icon">🔍</div>
+        <div class="title">Sin resultados</div>
+        <div class="sub">Intenta cambiar los filtros o ejecuta una sincronización.</div>
+      </div></td></tr>`;
+    return;
+  }
+
+  body.innerHTML = data.map(d => {
+    const sourceBadge = {
+      wazuh: '<span class="badge badge-wazuh">🤖 Wazuh</span>',
+      both:  '<span class="badge badge-both">🔀 Ambos</span>',
+      nmap:  '<span class="badge badge-nmap">🌐 Nmap</span>',
+    }[d.source] || '';
+
+    const statusBadge = {
+      online:  '<span class="badge badge-online"><span class="dot"></span> Online</span>',
+      offline: '<span class="badge badge-offline"><span class="dot"></span> Offline</span>',
+    }[d.status] || '<span class="badge badge-unknown">Desconocido</span>';
+
+    const displayName = d.alias || d.hostname || `device-${(d.ip||'').replace(/\./g,'-')}`;
+    const hostname    = d.hostname && d.alias ? `<div style="font-size:11px;color:var(--text-muted)">${esc(d.hostname)}</div>` : '';
+
+    const osInfo  = d.os_name  ? `<div style="font-size:11px;color:var(--text-muted)">${esc(d.os_name)}</div>`  : '';
+    const cpuInfo = d.cpu_info ? `<div style="font-size:11px;color:var(--text-muted)">${esc(d.cpu_info)}</div>` : '';
+    const ramInfo = d.ram_mb   ? `<div style="font-size:11px;color:var(--text-muted)">RAM: ${d.ram_mb} GB</div>` : '';
+    const hwInfo  = osInfo + cpuInfo + ramInfo || '<span style="color:var(--text-muted);font-size:11px">—</span>';
+
+    const mac = esc(d.mac||'');
+    const ip  = esc(d.ip||'—');
+
+    const owner = d.owner
+      ? `<span class="editable-val">${esc(d.owner)}</span>`
+      : `<span class="editable-val empty">Sin responsable</span>`;
+    const group = d.group_name
+      ? `<span class="editable-val">${esc(d.group_name)}</span>`
+      : `<span class="editable-val empty">—</span>`;
+
+    const itopLink = d.itop_ci_id
+      ? `<a href="http://localhost:8080/pages/UI.php?operation=details&class=Server&id=${d.itop_ci_id}"
+             target="_blank" class="btn btn-ghost btn-xs" title="Ver en iTop">🔗</a>`
+      : '';
+
+    return `<tr>
+      <td>${statusBadge}</td>
+      <td>
+        <div class="bold">${esc(displayName)}</div>
+        ${hostname}
+      </td>
+      <td class="mono">${ip}</td>
+      <td class="mono" style="font-size:11px">${mac}</td>
+      <td>${sourceBadge}</td>
+      <td>
+        ${currentUser && currentUser.role === 'admin' ? `
+          <div class="editable-cell">
+            ${owner}
+            <span class="edit-icon" onclick="openEdit('${mac}')">✏️</span>
+          </div>
+        ` : owner}
+      </td>
+      <td>${group}</td>
+      <td>${hwInfo}</td>
+      <td style="font-size:11px;color:var(--text-muted)">${esc(d.last_seen||'—')}</td>
+      <td>
+        <div style="display:flex;gap:4px">
+          ${currentUser && currentUser.role === 'admin' ? `<button class="btn btn-ghost btn-xs" onclick="openEdit('${mac}')">✏️ Editar</button>` : ''}
+          <button class="btn btn-ghost btn-xs" onclick="openHistory('${mac}')" title="Historial de Disponibilidad">📊 Historial</button>
+          ${itopLink}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══════════════════════════════════════════════════════
+//  EDIT MODAL
+// ══════════════════════════════════════════════════════
+function openEdit(mac) {
+  const d = allDevices.find(x => x.mac === mac);
+  if (!d) return;
+  document.getElementById('editMac').value         = mac;
+  document.getElementById('editModalMac').textContent = mac;
+  document.getElementById('editAlias').value       = d.alias || '';
+  document.getElementById('editOwner').value       = d.owner || '';
+  document.getElementById('editGroup').value       = d.group_name || '';
+  document.getElementById('editNotes').value       = d.notes || '';
+  document.getElementById('editModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('editModal').classList.remove('open');
+}
+
+document.getElementById('editModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('editModal')) closeModal();
+});
+
+async function saveDevice() {
+  const mac = document.getElementById('editMac').value;
+  const payload = {
+    alias:      document.getElementById('editAlias').value.trim(),
+    owner:      document.getElementById('editOwner').value.trim(),
+    group_name: document.getElementById('editGroup').value.trim(),
+    notes:      document.getElementById('editNotes').value.trim()
+  };
+  const res = await fetch(`/api/devices/edit/${encodeURIComponent(mac)}`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  }).then(r => r.json());
+
+  if (res.success) {
+    toast('✅ Dispositivo actualizado.', 'ok');
+    closeModal();
+    loadDevices();
+  } else {
+    toast('❌ Error al guardar.', 'error');
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  HISTORY MODAL & CHART
+// ══════════════════════════════════════════════════════
+function openHistory(mac) {
+  const d = allDevices.find(x => x.mac === mac);
+  if (!d) return;
+  const title = d.alias || d.hostname || `device-${mac.replace(/:/g,'-')}`;
+  document.getElementById('historyModalTitle').textContent = `${title} (${mac})`;
+  
+  fetch(`/api/devices/history?mac=${encodeURIComponent(mac)}`)
+    .then(res => res.json())
+    .then(history => {
+      const lastStatusText = document.getElementById('historyLastStatus');
+      const uptimeVal = document.getElementById('historyUptimePercent');
+      const canvas = document.getElementById('uptime-chart');
+      
+      if (history.length === 0) {
+        lastStatusText.innerHTML = '<span class="badge badge-unknown">Desconocido</span>';
+        uptimeVal.innerText = '100.0%';
+        uptimeVal.style.color = 'var(--green)';
+        drawUptimeChart(canvas, []);
+        document.getElementById('historyModal').classList.add('open');
+        return;
+      }
+      
+      const onlineCount = history.filter(h => h.status === 'online').length;
+      const totalCount = history.length;
+      const uptimeRatio = (onlineCount / totalCount) * 100;
+      uptimeVal.innerText = `${uptimeRatio.toFixed(1)}%`;
+      
+      if (uptimeRatio >= 95) uptimeVal.style.color = 'var(--green)';
+      else if (uptimeRatio >= 80) uptimeVal.style.color = 'var(--yellow)';
+      else uptimeVal.style.color = 'var(--red)';
+      
+      const latest = history[history.length - 1];
+      lastStatusText.innerHTML = latest.status === 'online' 
+        ? '<span class="badge badge-online"><span class="dot"></span> ONLINE</span>' 
+        : '<span class="badge badge-offline"><span class="dot"></span> OFFLINE</span>';
+      
+      drawUptimeChart(canvas, history);
+    });
+    
+  document.getElementById('historyModal').classList.add('open');
+}
+
+function closeHistoryModal() {
+  document.getElementById('historyModal').classList.remove('open');
+}
+
+// Close history modal on outside click
+document.getElementById('historyModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('historyModal')) closeHistoryModal();
+});
+
+function drawUptimeChart(canvas, history) {
+  canvas.onmousemove = null;
+  canvas.onmouseleave = null;
+
+  if (history.length < 2) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#0c1220';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '13px Inter';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Esperando más registros de escaneo para graficar...', canvas.width / 2, canvas.height / 2);
+    return;
+  }
+
+  const pts = history.slice(-20); // Keep last 20 points
+
+  canvas.onmousemove = function(e) {
+    const rect = canvas.getBoundingClientRect();
+    const mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
+    
+    let hoveredPt = null;
+    const radius = 10;
+    
+    const paddingLeft = 85;
+    const paddingRight = 25;
+    const chartWidth = canvas.width - paddingLeft - paddingRight;
+    const xStep = chartWidth / (pts.length - 1);
+    
+    const yOnline = 30;
+    const yOffline = 30 + (canvas.height - 30 - 35);
+
+    for (let i = 0; i < pts.length; i++) {
+      const x = paddingLeft + i * xStep;
+      const y = pts[i].status === 'online' ? yOnline : yOffline;
+      const dist = Math.sqrt((mouseX - x) ** 2 + (mouseY - y) ** 2);
+      if (dist < radius) {
+        hoveredPt = { x, y, status: pts[i].status, timestamp: pts[i].timestamp };
+        break;
+      }
+    }
+    drawUptimeChartRaw(canvas, pts, hoveredPt);
+  };
+
+  canvas.onmouseleave = function() {
+    drawUptimeChartRaw(canvas, pts, null);
+  };
+
+  drawUptimeChartRaw(canvas, pts, null);
+}
+
+function drawUptimeChartRaw(canvas, pts, hoveredPt) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  
+  const width = canvas.width;
+  const height = canvas.height;
+  
+  const paddingLeft = 85;
+  const paddingRight = 25;
+  const paddingTop = 30;
+  const paddingBottom = 35;
+  
+  const chartWidth = width - paddingLeft - paddingRight;
+  const chartHeight = height - paddingTop - paddingBottom;
+  
+  ctx.fillStyle = '#0c1220';
+  ctx.fillRect(0, 0, width, height);
+  
+  const yOnline = paddingTop;
+  const yOffline = paddingTop + chartHeight;
+  
+  ctx.strokeStyle = '#1e2d50';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  
+  ctx.beginPath();
+  ctx.moveTo(paddingLeft, yOnline);
+  ctx.lineTo(width - paddingRight, yOnline);
+  ctx.stroke();
+  
+  ctx.beginPath();
+  ctx.moveTo(paddingLeft, yOffline);
+  ctx.lineTo(width - paddingRight, yOffline);
+  ctx.stroke();
+  
+  ctx.setLineDash([]);
+  
+  ctx.font = 'bold 11px Inter';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  
+  ctx.fillStyle = '#22c55e';
+  ctx.fillText('ONLINE ●', paddingLeft - 10, yOnline);
+  
+  ctx.fillStyle = '#ef4444';
+  ctx.fillText('OFFLINE ●', paddingLeft - 10, yOffline);
+  
+  // Draw the step line
+  ctx.strokeStyle = '#3b82f6';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  
+  const xStep = chartWidth / (pts.length - 1);
+  
+  for (let i = 0; i < pts.length; i++) {
+    const x = paddingLeft + i * xStep;
+    const y = pts[i].status === 'online' ? yOnline : yOffline;
+    if (i === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      // Step line drawing: horizontal then vertical
+      const prevX = paddingLeft + (i - 1) * xStep;
+      const prevY = pts[i-1].status === 'online' ? yOnline : yOffline;
+      ctx.lineTo(x, prevY);
+      ctx.lineTo(x, y);
+    }
+  }
+  ctx.stroke();
+  
+  // Draw points
+  for (let i = 0; i < pts.length; i++) {
+    const x = paddingLeft + i * xStep;
+    const y = pts[i].status === 'online' ? yOnline : yOffline;
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, 2 * Math.PI);
+    ctx.fillStyle = pts[i].status === 'online' ? '#22c55e' : '#ef4444';
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  
+  // Draw tooltip if hovered
+  if (hoveredPt) {
+    ctx.beginPath();
+    ctx.arc(hoveredPt.x, hoveredPt.y, 8, 0, 2 * Math.PI);
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    
+    const tipW = 160;
+    const tipH = 46;
+    let tipX = hoveredPt.x - tipW / 2;
+    let tipY = hoveredPt.y - tipH - 10;
+    
+    // Bounds check X
+    if (tipX < 5) tipX = 5;
+    if (tipX + tipW > width - 5) tipX = width - 5 - tipW;
+    
+    // Bounds check Y: if it goes out of the top, flip below the point
+    if (tipY < 5) {
+      tipY = hoveredPt.y + 15;
+    }
+    
+    // Tooltip box
+    ctx.fillStyle = 'rgba(11, 18, 32, 0.95)';
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(tipX, tipY, tipW, tipH);
+    ctx.strokeRect(tipX, tipY, tipW, tipH);
+    
+    // Tooltip text
+    ctx.font = 'bold 11px Inter';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    
+    // Status text (colored)
+    if (hoveredPt.status === 'online') {
+      ctx.fillStyle = '#22c55e';
+      ctx.fillText('Estado: ONLINE', tipX + 10, tipY + 8);
+    } else {
+      ctx.fillStyle = '#ef4444';
+      ctx.fillText('Estado: OFFLINE', tipX + 10, tipY + 8);
+    }
+    
+    // Timestamp (white)
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '10px Inter';
+    ctx.fillText(hoveredPt.timestamp, tipX + 10, tipY + 24);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  SETTINGS
+// ══════════════════════════════════════════════════════
+async function loadSettings() {
+  try {
+    const s = await fetch('/api/settings').then(r => r.json());
+    document.getElementById('wazuh_url').value      = s.wazuh_url || '';
+    document.getElementById('wazuh_user').value     = s.wazuh_user || '';
+    document.getElementById('wazuh_password').value = s.wazuh_password || '';
+    document.getElementById('sync_software').checked = s.sync_software === '1';
+    document.getElementById('itop_url').value       = s.itop_url || '';
+    document.getElementById('itop_user').value      = s.itop_user || '';
+    document.getElementById('itop_password').value  = s.itop_password || '';
+    document.getElementById('itop_org').value       = s.itop_org || '';
+    document.getElementById('device_class').value   = s.device_class || 'Server';
+    document.getElementById('schedule_type').value  = s.schedule_type || 'daily';
+    document.getElementById('schedule_time').value  = s.schedule_time || '02:00';
+    document.getElementById('schedule_interval').value = s.schedule_interval || '60';
+    toggleScheduleUI();
+  } catch(_) {}
+}
+
+async function saveSettings() {
+  const payload = {
+    wazuh_url:         document.getElementById('wazuh_url').value,
+    wazuh_user:        document.getElementById('wazuh_user').value,
+    wazuh_password:    document.getElementById('wazuh_password').value,
+    sync_software:     document.getElementById('sync_software').checked ? '1' : '0',
+    itop_url:          document.getElementById('itop_url').value,
+    itop_user:         document.getElementById('itop_user').value,
+    itop_password:     document.getElementById('itop_password').value,
+    itop_org:          document.getElementById('itop_org').value,
+    device_class:      document.getElementById('device_class').value,
+    schedule_type:     document.getElementById('schedule_type').value,
+    schedule_time:     document.getElementById('schedule_time').value,
+    schedule_interval: document.getElementById('schedule_interval').value,
+  };
+  const res = await fetch('/api/settings', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  }).then(r => r.json());
+  res.success ? toast('✅ Configuración guardada.', 'ok') : toast('❌ Error al guardar.', 'error');
+  refreshStats();
+}
+
+async function saveSecuritySettings() {
+  const pwd = document.getElementById('admin_password').value;
+  if (!pwd) {
+    toast('⚠️ La contraseña no puede estar vacía.', 'error');
+    return;
+  }
+  const res = await fetch('/api/settings', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ admin_password: pwd })
+  }).then(r => r.json());
+  if (res.success) {
+    toast('✅ Contraseña actualizada.', 'ok');
+    document.getElementById('admin_password').value = '';
+  } else {
+    toast('❌ Error al guardar la contraseña.', 'error');
+  }
+}
+
+async function logout() {
+  await fetch('/api/logout', { method: 'POST' });
+  window.location.reload();
+}
+
+function applyUserPermissions() {
+  if (!currentUser) return;
+  
+  const logoutBtn = document.querySelector("button[onclick='logout()']");
+  if (logoutBtn) {
+    logoutBtn.innerHTML = `🚪 Salir <span style="font-size:11px;color:var(--text-muted);margin-left:4px;">(${currentUser.username})</span>`;
+  }
+  
+  if (currentUser.role === 'admin') {
+    document.getElementById('adminUserManagementBlock').style.display = 'block';
+    const clearDbLogsBtn = document.getElementById('clearDbLogsBtn');
+    if (clearDbLogsBtn) clearDbLogsBtn.style.display = 'inline-block';
+    loadUsers();
+  } else {
+    // Si es solo lectura
+    const syncBtn = document.getElementById('syncNowBtn');
+    if (syncBtn) syncBtn.style.display = 'none';
+    
+    const syncStopBtn = document.getElementById('syncStopBtn');
+    if (syncStopBtn) syncStopBtn.style.display = 'none';
+    
+    // Ocultar botones de guardar/probar config
+    document.querySelectorAll('#tab-config button.btn-primary, #tab-config button.btn-ghost').forEach(b => {
+      b.style.display = 'none';
+    });
+    
+    // Ocultar formulario de añadir segmentos
+    const addSegBlock = document.querySelector('#cfg-segments div[style*="display:flex;gap:10px"]');
+    if (addSegBlock) addSegBlock.style.display = 'none';
+  }
+}
+
+async function loadUsers() {
+  if (!currentUser || currentUser.role !== 'admin') return;
+  try {
+    const users = await fetch('/api/users').then(r => r.json());
+    const tbody = document.getElementById('userTableBody');
+    tbody.innerHTML = users.map(u => {
+      const isSelf = u.username === currentUser.username;
+      const deleteBtn = isSelf 
+        ? '<span style="color:var(--text-muted); font-size:11px;">(Actual)</span>'
+        : `<button class="btn btn-ghost btn-xs" style="color:var(--red);" onclick="deleteUser('${esc(u.username)}')">🗑️ Eliminar</button>`;
+      return `<tr>
+        <td class="bold">${esc(u.username)}</td>
+        <td><span class="badge ${u.role === 'admin' ? 'badge-online' : 'badge-offline'}">${u.role === 'admin' ? 'Administrador' : 'Solo Lectura'}</span></td>
+        <td>${deleteBtn}</td>
+      </tr>`;
+    }).join('');
+  } catch(_) {}
+}
+
+async function addUser() {
+  const username = document.getElementById('newUserUsername').value.trim();
+  const password = document.getElementById('newUserPassword').value;
+  const role = document.getElementById('newUserRole').value;
+  
+  if (!username || !password) {
+    toast('⚠️ Usuario y contraseña requeridos.', 'error');
+    return;
+  }
+  
+  const res = await fetch('/api/users/add', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ username, password, role })
+  }).then(r => r.json());
+  
+  if (res.success) {
+    toast('✅ Usuario creado.', 'ok');
+    document.getElementById('newUserUsername').value = '';
+    document.getElementById('newUserPassword').value = '';
+    loadUsers();
+  } else {
+    toast('❌ ' + res.message, 'error');
+  }
+}
+
+async function deleteUser(username) {
+  if (!confirm(`¿Estás seguro de que deseas eliminar al usuario "${username}"?`)) return;
+  const res = await fetch(`/api/users/delete/${encodeURIComponent(username)}`, {
+    method: 'POST'
+  }).then(r => r.json());
+  
+  if (res.success) {
+    toast('✅ Usuario eliminado.', 'ok');
+    loadUsers();
+  } else {
+    toast('❌ ' + res.message, 'error');
+  }
+}
+
+async function syncStop() {
+  if (!confirm('¿Estás seguro de que deseas detener la sincronización en curso?')) return;
+  const btn = document.getElementById('syncStopBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Deteniendo...';
+  try {
+    const res = await fetch('/api/sync/stop', { method: 'POST' }).then(r => r.json());
+    if (res.success) {
+      toast('✅ Solicitud de cancelación enviada.', 'ok');
+    } else {
+      toast('⚠️ ' + (res.message || res.error || 'Error al detener sync'), 'error');
+    }
+  } catch(e) {
+    toast('❌ Error al detener sincronización', 'error');
+  }
+  setTimeout(refreshStats, 1500);
+}
+
+async function clearDbLogs() {
+  if (!confirm('¿Estás seguro de que deseas vaciar de forma permanente todo el historial de logs de la base de datos?')) return;
+  try {
+    const res = await fetch('/api/logs/clear', { method: 'POST' }).then(r => r.json());
+    if (res.success) {
+      toast('✅ Historial de logs vaciado.', 'ok');
+      loadLogs();
+    } else {
+      toast('⚠️ ' + (res.message || res.error || 'Error al vaciar logs'), 'error');
+    }
+  } catch(e) {
+    toast('❌ Error al vaciar logs', 'error');
+  }
+}
+
+function toggleScheduleUI() {
+  const type = document.getElementById('schedule_type').value;
+  document.getElementById('schedTimePicker').style.display     = type === 'daily'    ? '' : 'none';
+  document.getElementById('schedIntervalPicker').style.display = type === 'interval' ? '' : 'none';
+}
+
+async function testWazuh() {
+  const el = document.getElementById('wazuhTestResult');
+  el.className = 'test-result'; el.textContent = '⏳ Probando...'; el.style.display='block';
+  const res = await fetch('/api/test/wazuh', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      wazuh_url: document.getElementById('wazuh_url').value,
+      wazuh_user: document.getElementById('wazuh_user').value,
+      wazuh_password: document.getElementById('wazuh_password').value
+    })
+  }).then(r => r.json());
+  el.className = 'test-result ' + (res.success ? 'ok' : 'error');
+  el.textContent = res.success ? '✅ Conexión exitosa a Wazuh API' : '❌ Error: no se pudo conectar a Wazuh';
+}
+
+async function testItop() {
+  const el = document.getElementById('itopTestResult');
+  el.className = 'test-result'; el.textContent = '⏳ Probando...'; el.style.display='block';
+  const res = await fetch('/api/test/itop', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      itop_url: document.getElementById('itop_url').value,
+      itop_user: document.getElementById('itop_user').value,
+      itop_password: document.getElementById('itop_password').value
+    })
+  }).then(r => r.json());
+  el.className = 'test-result ' + (res.success ? 'ok' : 'error');
+  el.textContent = res.success ? '✅ Conexión exitosa a iTop REST API' : '❌ Error: no se pudo conectar a iTop';
+}
+
+// ══════════════════════════════════════════════════════
+//  SEGMENTS
+// ══════════════════════════════════════════════════════
+async function loadSegments() {
+  try {
+    const segs = await fetch('/api/segments').then(r => r.json());
+    const list = document.getElementById('segmentList');
+    if (!segs.length) {
+      list.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:8px">Sin segmentos configurados.</div>';
+      return;
+    }
+    list.innerHTML = segs.map(s => `
+      <div class="segment-item" id="seg-${s.id}">
+        <div>
+          <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px">ID ${s.id}</div>
+        </div>
+        <div class="segment-info">
+          <div class="segment-name">${esc(s.name)}</div>
+          <div class="segment-net">${esc(s.network)}</div>
+        </div>
+        <div class="segment-actions">
+          <div class="toggle-switch ${s.enabled ? 'on' : ''}" onclick="toggleSegment(${s.id},this)" title="${s.enabled ? 'Desactivar' : 'Activar'}"></div>
+          <button class="btn btn-danger btn-xs" onclick="deleteSegment(${s.id})">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+  } catch(_) {}
+}
+
+async function addSegment() {
+  const name = document.getElementById('newSegName').value.trim();
+  const net  = document.getElementById('newSegNet').value.trim();
+  if (!name || !net) { toast('Completa nombre y red', 'error'); return; }
+  const res = await fetch('/api/segments/add', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({name, network: net})
+  }).then(r => r.json());
+  if (res.success) {
+    document.getElementById('newSegName').value = '';
+    document.getElementById('newSegNet').value  = '';
+    toast('✅ Segmento añadido.', 'ok');
+    loadSegments();
+  }
+}
+
+async function toggleSegment(id, el) {
+  await fetch(`/api/segments/toggle/${id}`, {method:'POST'});
+  el.classList.toggle('on');
+  loadSegments();
+}
+
+async function deleteSegment(id) {
+  if (!confirm('¿Eliminar este segmento?')) return;
+  await fetch(`/api/segments/delete/${id}`, {method:'POST'});
+  toast('🗑️ Segmento eliminado.', 'info');
+  loadSegments();
+}
+
+// ══════════════════════════════════════════════════════
+//  LOGS
+// ══════════════════════════════════════════════════════
+let lastLogId = 0;
+
+function setLogFilter(f, btn) {
+  logFilter = f;
+  document.querySelectorAll('.log-toolbar .pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  lastLogId = 0;
+  document.getElementById('logConsole').innerHTML = '';
+  loadLogs();
+}
+
+function clearLogs() {
+  document.getElementById('logConsole').innerHTML = '';
+  lastLogId = 0;
+}
+
+async function loadLogs() {
+  try {
+    const url = `/api/logs?limit=300${logFilter !== 'ALL' ? '&level=' + logFilter : ''}`;
+    const r = await fetch(url);
+    if (r.status === 401) {
+      window.location.reload();
+      return;
+    }
+    const logs = await r.json();
+    const console_ = document.getElementById('logConsole');
+
+    // Render all (replace full content for simplicity with filter)
+    const html = logs.slice().reverse().map(l => {
+      const src = (l.source||'system').toLowerCase();
+      return `<div class="log-line">
+        <span class="log-ts">${esc(l.timestamp||'')}</span>
+        <span class="log-src ${src}">[${src.substring(0,6).toUpperCase()}]</span>
+        <span class="log-msg ${l.level||'INFO'}">${esc(l.message||'')}</span>
+      </div>`;
+    }).join('');
+
+    console_.innerHTML = html || '<div style="color:var(--text-muted);padding:20px;text-align:center">Sin logs disponibles.</div>';
+
+    if (document.getElementById('autoScroll').checked) {
+      console_.scrollTop = console_.scrollHeight;
+    }
+  } catch(_) {}
+}
+
+// ══════════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════════
+function toast(msg, type='info') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(20px)'; t.style.transition='all .3s'; }, 3000);
+  setTimeout(() => c.removeChild(t), 3400);
+}
+
+let serverClockInterval = null;
+let currentServerTime = null;
+
+function startServerClock(timeStr) {
+  // Parse YYYY-MM-DD HH:MM:SS
+  const parts = timeStr.split(' ');
+  const dateParts = parts[0].split('-');
+  const timeParts = parts[1].split(':');
+  
+  currentServerTime = new Date(
+    parseInt(dateParts[0]),
+    parseInt(dateParts[1]) - 1,
+    parseInt(dateParts[2]),
+    parseInt(timeParts[0]),
+    parseInt(timeParts[1]),
+    parseInt(timeParts[2])
+  );
+  
+  if (serverClockInterval) clearInterval(serverClockInterval);
+  
+  serverClockInterval = setInterval(() => {
+    currentServerTime.setSeconds(currentServerTime.getSeconds() + 1);
+    
+    const y = currentServerTime.getFullYear();
+    const mo = String(currentServerTime.getMonth() + 1).padStart(2, '0');
+    const d = String(currentServerTime.getDate()).padStart(2, '0');
+    const h = String(currentServerTime.getHours()).padStart(2, '0');
+    const mi = String(currentServerTime.getMinutes()).padStart(2, '0');
+    const s = String(currentServerTime.getSeconds()).padStart(2, '0');
+    
+    document.getElementById('serverTimeLabel').textContent = `${y}-${mo}-${d} ${h}:${mi}:${s}`;
+  }, 1000);
+}
+</script>
+</body>
+</html>

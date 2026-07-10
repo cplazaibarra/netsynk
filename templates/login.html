@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iniciar Sesión — Sync-inventario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-base:      #0a0e1a;
+  --bg-surface:   #0f1526;
+  --bg-card:      #141d35;
+  --border:       #1e2d50;
+  --accent:       #3b82f6;
+  --accent-glow:  rgba(59,130,246,.25);
+  --text-primary:   #e2e8f0;
+  --text-secondary: #94a3b8;
+  --radius-lg: 16px;
+  --shadow-lg: 0 8px 48px rgba(0,0,0,.6);
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.login-container {
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 40px 32px;
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+
+.logo-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 32px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+}
+
+.form-input {
+  width: 100%;
+  background: #0c1220;
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.btn {
+  width: 100%;
+  background: var(--accent);
+  color: white;
+  border: none;
+  padding: 14px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn:hover {
+  background: #2563eb;
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.error-message {
+  color: #ef4444;
+  font-size: 13px;
+  margin-top: 16px;
+  display: none;
+}
+</style>
+</head>
+<body>
+
+<div class="login-container">
+  <div class="logo-icon">🔒</div>
+  <h1 class="title">Sync-inventario</h1>
+  <p class="subtitle">Ingresa tus credenciales de acceso</p>
+  
+  <form id="loginForm" onsubmit="handleLogin(event)">
+    <div class="form-group">
+      <label class="form-label" for="username">Usuario</label>
+      <input type="text" class="form-input" id="username" required autofocus placeholder="Nombre de usuario">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="password">Contraseña</label>
+      <input type="password" class="form-input" id="password" required placeholder="••••••••">
+    </div>
+    <button type="submit" class="btn">Acceder al Panel</button>
+    <div id="error" class="error-message"></div>
+  </form>
+</div>
+
+<script>
+async function handleLogin(e) {
+  e.preventDefault();
+  const user = document.getElementById('username').value;
+  const pwd = document.getElementById('password').value;
+  const errorEl = document.getElementById('error');
+  errorEl.style.display = 'none';
+  
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ username: user, password: pwd })
+    }).then(r => r.json());
+    
+    if (res.success) {
+      window.location.reload();
+    } else {
+      errorEl.textContent = res.message || 'Credenciales incorrectas';
+      errorEl.style.display = 'block';
+    }
+  } catch (err) {
+    errorEl.textContent = 'Error al conectar con el servidor';
+    errorEl.style.display = 'block';
+  }
+}
+</script>
+
+</body>
+</html>
