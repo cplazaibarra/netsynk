@@ -809,9 +809,13 @@ def run_sync():
                 hostname = h["hostname"]
                 vendor   = h["vendor"]
 
-                # Sin MAC solo actualizamos si ya lo tenemos
+                # Sin MAC (típico en redes enrutadas L3), generamos una MAC determinista basada en la IP
                 if not mac:
-                    continue
+                    import hashlib
+                    h = hashlib.md5(ip.encode()).hexdigest()
+                    mac = f"02:{h[0:2]}:{h[2:4]}:{h[4:6]}:{h[6:8]}:{h[8:10]}".upper()
+                    if not vendor:
+                        vendor = "Synthetic L3 Host"
 
                 # Log history checkpoint
                 conn = get_db()
