@@ -1,0 +1,14 @@
+[Unit]
+Description=NetSync Network Scanner & iTop Integrator
+After=network.target docker.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/cplaza/.gemini/antigravity/scratch/itop-netsync
+ExecStart=/usr/bin/python3 /home/cplaza/.gemini/antigravity/scratch/itop-netsync/app.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

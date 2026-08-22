@@ -1,19 +1,9 @@
-# SQLite database (contains local assets, credentials, and settings)
-sync_inventario.db
-sync_inventario.db-journal
-sync_inventario.db-wal
-sync_inventario.db-shm
-
-# Python cache
 __pycache__/
 *.py[cod]
 *$py.class
-
-# Environments
-.venv/
-venv/
-ENV/
-
-# OS files
+*.db
+*.sqlite3
+*.log
+*.pem
+.env
 .DS_Store
-Thumbs.db

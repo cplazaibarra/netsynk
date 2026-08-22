@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """
-Sync-inventario — Sistema Unificado de Inventario CMDB
+Netsync — Sistema Unificado de Inventario CMDB
 Combina sincronización de agentes Wazuh con descubrimiento Nmap.
 Llave maestra: MAC address → IPInterface en iTop.
-Puerto: 5002
+Puerto: 5004
 """
 
 import base64
 import json
 import os
+import socket
 import sqlite3
+import psycopg2
+from psycopg2.extras import RealDictCursor
 import ssl
 import subprocess
 import sys
@@ -19,8 +22,25 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
 import secrets
+import zoneinfo
+
+os.environ['TZ'] = 'America/Santiago'
+try:
+    time.tzset()
+except AttributeError:
+    pass
+
+def get_app_timezone():
+    tz_str = get_setting("app_timezone", "America/Santiago")
+    try:
+        return zoneinfo.ZoneInfo(tz_str)
+    except Exception:
+        return zoneinfo.ZoneInfo("America/Santiago")
+
+def now_tz():
+    return datetime.now(get_app_timezone())
 
 BASE_DIR   = os.path.dirname(os.path.abspath(__file__))
 DB_PATH    = os.path.join(BASE_DIR, "sync_inventario.db")
@@ -35,14 +55,88 @@ ACTIVE_SESSIONS = {}
 # DATABASE
 # ─────────────────────────────────────────────────────────────────────────────
 
+class PGConnWrapper:
+    def __init__(self, conn):
+        self.conn = conn
+    def cursor(self):
+        return PGCursorWrapper(self.conn.cursor(cursor_factory=RealDictCursor))
+    def execute(self, sql, params=None):
+        cur = self.cursor()
+        return cur.execute(sql, params)
+    def executescript(self, sql):
+        cur = self.cursor()
+        cur.execute(sql)
+        return cur
+
+    def fetchone(self):
+        return self.cursor().fetchone()
+
+    def fetchall(self):
+        return self.cursor().fetchall()
+    def commit(self):
+        self.conn.commit()
+    def close(self):
+        self.conn.close()
+
+class PGCursorWrapper:
+    def __init__(self, cur):
+        self.cur = cur
+    def _convert_sql(self, sql):
+        sql = sql.replace("?", "%s")
+        sql = sql.replace("AUTOINCREMENT", "")
+        if "INSERT OR IGNORE INTO settings" in sql:
+            sql = sql.replace("INSERT OR IGNORE INTO settings", "INSERT INTO settings") + " ON CONFLICT (key) DO NOTHING"
+        elif "INSERT OR REPLACE INTO settings" in sql:
+            sql = sql.replace("INSERT OR REPLACE INTO settings", "INSERT INTO settings") + " ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+        elif "INSERT OR IGNORE INTO devices" in sql:
+            sql = sql.replace("INSERT OR IGNORE INTO devices", "INSERT INTO devices") + " ON CONFLICT (mac) DO NOTHING"
+        elif "INSERT OR REPLACE INTO devices" in sql:
+            sql = sql.replace("INSERT OR REPLACE INTO devices", "INSERT INTO devices") + " ON CONFLICT (mac) DO UPDATE SET ip=EXCLUDED.ip, hostname=EXCLUDED.hostname, alias=EXCLUDED.alias, last_seen=EXCLUDED.last_seen, status=EXCLUDED.status, vendor=EXCLUDED.vendor"
+        elif "INSERT OR IGNORE INTO" in sql:
+            sql = sql.replace("INSERT OR IGNORE INTO", "INSERT INTO")
+        elif "INSERT OR REPLACE INTO" in sql:
+            sql = sql.replace("INSERT OR REPLACE INTO", "INSERT INTO")
+        return sql
+    def executescript(self, sql):
+        self.cur.execute(self._convert_sql(sql))
+        return self
+    def execute(self, sql, params=None):
+        conv_sql = self._convert_sql(sql)
+        if "INSERT INTO settings" in sql and "ON CONFLICT" not in sql:
+            conv_sql = "INSERT INTO settings (key, value) VALUES (%s, %s) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+        elif "INSERT INTO users" in sql and "ON CONFLICT" not in sql:
+            conv_sql = "INSERT INTO users (username, password, role) VALUES (%s, %s, %s) ON CONFLICT (username) DO NOTHING"
+        self.cur.execute(conv_sql, params)
+        return self
+
+    def __getitem__(self, item):
+        row = self.fetchone()
+        if row is None:
+            return None
+        if isinstance(row, dict):
+            return list(row.values())[item]
+        return row[item]
+    def fetchone(self):
+        return self.cur.fetchone()
+    def fetchall(self):
+        return self.cur.fetchall()
+    @property
+    def rowcount(self):
+        return self.cur.rowcount
+
 def get_db():
-    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    return conn
+    conn = psycopg2.connect(
+        host=os.environ.get("DB_HOST", "localhost"),
+        port=os.environ.get("DB_PORT", "5432"),
+        dbname=os.environ.get("DB_NAME", "sync_inventario"),
+        user=os.environ.get("DB_USER", "sync_user"),
+        password=os.environ.get("DB_PASSWORD", "sync_password_2026")
+    )
+    return PGConnWrapper(conn)
 
 def init_db():
     conn = get_db()
-    c = conn.cursor()
+    c = conn
     c.executescript("""
     CREATE TABLE IF NOT EXISTS settings (
         key   TEXT PRIMARY KEY,
@@ -70,14 +164,14 @@ def init_db():
     );
 
     CREATE TABLE IF NOT EXISTS segments (
-        id      INTEGER PRIMARY KEY AUTOINCREMENT,
+        id      SERIAL PRIMARY KEY,
         name    TEXT,
         network TEXT,
         enabled INTEGER DEFAULT 1
     );
 
     CREATE TABLE IF NOT EXISTS logs (
-        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        id        SERIAL PRIMARY KEY,
         timestamp TEXT,
         level     TEXT DEFAULT 'INFO',
         message   TEXT,
@@ -85,7 +179,7 @@ def init_db():
     );
 
     CREATE TABLE IF NOT EXISTS device_history (
-        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        id        SERIAL PRIMARY KEY,
         mac       TEXT,
         status    TEXT,
         timestamp TEXT
@@ -96,11 +190,68 @@ def init_db():
         password TEXT NOT NULL,
         role     TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS segment_scans (
+        id          SERIAL PRIMARY KEY,
+        segment_id  INTEGER,
+        segment_name TEXT,
+        network     TEXT,
+        timestamp   TEXT,
+        hosts_up    INTEGER DEFAULT 0,
+        duration_s  REAL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS device_software (
+        id        SERIAL PRIMARY KEY,
+        mac       TEXT,
+        name      TEXT,
+        version   TEXT,
+        vendor    TEXT,
+        arch      TEXT,
+        updated   TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS fortigate_dhcp_history (
+        id          SERIAL PRIMARY KEY,
+        ip          TEXT,
+        mac         TEXT,
+        hostname    TEXT,
+        owner       TEXT,
+        interface   TEXT,
+        vci         TEXT,
+        reserved    INTEGER DEFAULT 0,
+        expire_time TEXT,
+        status      TEXT DEFAULT 'active',
+        first_seen  TEXT,
+        last_seen   TEXT
+    );
     """)
 
-    c.execute("SELECT COUNT(*) FROM users")
-    if c.fetchone()[0] == 0:
-        c.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", ("admin", "admin", "admin"))
+    # Agregar columnas si la tabla ya existía sin ellas
+    for col in [("owner", "TEXT"), ("reserved", "INTEGER DEFAULT 0"), ("expire_time", "TEXT")]:
+        try:
+            conn.execute(f"ALTER TABLE fortigate_dhcp_history ADD COLUMN {col[0]} {col[1]}")
+            conn.commit()
+        except Exception:
+            try:
+                conn.conn.rollback()
+            except Exception:
+                pass
+
+    # Índice único para búsquedas rápidas por MAC (la llave real)
+    try:
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_dhcp_hist_mac ON fortigate_dhcp_history (mac)")
+        conn.commit()
+    except Exception:
+        try:
+            conn.conn.rollback()
+        except Exception:
+            pass
+
+    res = conn.execute("SELECT COUNT(*) FROM users").fetchone()
+    cnt = res['count'] if res and 'count' in res else (res[0] if res else 0)
+    if cnt == 0:
+        conn.execute("INSERT INTO users (username, password, role) VALUES (%s, %s, %s) ON CONFLICT (username) DO NOTHING", ("admin", "admin", "admin"))
 
     defaults = {
         "wazuh_url":           "https://localhost:55000",
@@ -115,14 +266,25 @@ def init_db():
         "schedule_type":       "daily",
         "schedule_time":       "02:00",
         "schedule_interval":   "60",
+        "app_timezone":        "America/Santiago",
         "sync_software":       "1",
         "sync_in_progress":    "0",
         "last_sync_time":      "",
         "last_sync_status":    "",
         "next_sync_time":      "",
+        "fortigate_enabled":   "1",
+        "fortigate_url":       "https://10.255.255.10:443",
+        "fortigate_token":     "gQGNfQdy93Htgf8HpH1cQxn8myNm36",
+        "fortigate_vdom":      "root",
+        "zentyal_enabled":     "1",
+        "zentyal_host":        "192.168.2.124",
+        "zentyal_user":        "cplaza",
+        "zentyal_password":    "Jeny9421",
     }
     for k, v in defaults.items():
-        c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?,?)", (k, v))
+        conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?,?)", (k, v))
+
+
     conn.commit()
     conn.close()
 
@@ -145,7 +307,7 @@ def set_setting(key, value):
 MAX_LOGS = 600
 
 def log(message, level="INFO", source="system"):
-    ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    ts = now_tz().strftime("%Y-%m-%d %H:%M:%S")
     print(f"[{ts}][{level}][{source}] {message}", flush=True)
     with LOG_LOCK:
         conn = get_db()
@@ -182,8 +344,207 @@ def http_req(url, method="GET", headers=None, body=None, timeout=20):
         return 0, str(e)
 
 # ─────────────────────────────────────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# FORTIGATE CLIENT (DHCP Leases Integration)
+# ─────────────────────────────────────────────────────────────────────────────
+
+class FortiGateClient:
+    def __init__(self, url, token, vdom="root"):
+        self.base = url.rstrip("/")
+        self.token = token
+        self.vdom = vdom
+
+    def validate_connection(self):
+        """Single validation query with test limit/params"""
+        if not self.token:
+            return False, "Token de API no configurado"
+        headers = {"Authorization": f"Bearer {self.token}"}
+        url = f"{self.base}/api/v2/monitor/system/dhcp/select?vdom={self.vdom}"
+        code, text = http_req(url, headers=headers, timeout=10)
+        if code == 200:
+            return True, "Conexión exitosa"
+        elif code == 403:
+            return False, "403 Forbidden: Verifica los permisos del Admin Profile o Trusted Hosts en FortiGate"
+        elif code == 429:
+            return False, "429 Too Many Requests: El FortiGate activó control de tasa. Deshabilita rate-limit en FortiGate"
+        else:
+            return False, f"Error HTTP {code}: {text[:100]}"
+
+    def get_dhcp_leases(self):
+        """Single bulk query for all DHCP leases in 1 API call with pause"""
+        if not self.token:
+            return []
+        # Pausa preventiva antes de la consulta principal
+        time.sleep(0.2)
+        headers = {"Authorization": f"Bearer {self.token}"}
+        url = f"{self.base}/api/v2/monitor/system/dhcp/select?vdom={self.vdom}"
+        code, text = http_req(url, headers=headers, timeout=25)
+        if code != 200:
+            log(f"[-] Error obteniendo DHCP Leases de FortiGate (HTTP {code}): {text[:120]}", level="WARN", source="fortigate")
+            return []
+        try:
+            data = json.loads(text)
+            results = data.get("results", [])
+            leases = []
+            for item in results:
+                ip = item.get("ip", "")
+                mac = (item.get("mac") or item.get("macaddr") or "").upper()
+                hostname = item.get("hostname", "") or item.get("name", "")
+                interface = item.get("interface", "") or item.get("intf", "")
+                vci = item.get("vci", "")  # vendor class identifier (tipo de dispositivo)
+                reserved = 1 if item.get("reserved") else 0
+                expire_ts = item.get("expire_time")
+                expire_time = ""
+                if expire_ts:
+                    try:
+                        expire_time = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(int(expire_ts)))
+                    except Exception:
+                        expire_time = str(expire_ts)
+                if ip and mac:
+                    leases.append({
+                        "ip": ip,
+                        "mac": mac,
+                        "hostname": hostname,
+                        "interface": interface,
+                        "vci": vci,
+                        "reserved": reserved,
+                        "expire_time": expire_time
+                    })
+            return leases
+        except Exception as e:
+            log(f"[-] Excepción procesando JSON de FortiGate: {e}", level="ERROR", source="fortigate")
+            return []
+
+def sync_dhcp_history():
+    """Realiza una consulta rápida únicamente a FortiGate DHCP y actualiza el historial en la DB"""
+    fg_enabled = get_setting("fortigate_enabled", "1") == "1"
+    if not fg_enabled:
+        return False, "FortiGate no está habilitado en la configuración"
+    
+    fg_client = FortiGateClient(
+        get_setting("fortigate_url"),
+        get_setting("fortigate_token"),
+        get_setting("fortigate_vdom", "root")
+    )
+    valid, msg = fg_client.validate_connection()
+    if not valid:
+        return False, f"Error de conexión con FortiGate: {msg}"
+    
+    leases = fg_client.get_dhcp_leases()
+    now_ts = time.strftime("%Y-%m-%d %H:%M:%S")
+    active_macs = set()
+    hist_conn = get_db()
+    
+    # Mapeo MAC -> owner desde la tabla de dispositivos y Zentyal RADIUS si está disponible
+    dev_rows = hist_conn.execute("SELECT mac, owner FROM devices WHERE owner IS NOT NULL AND owner != ''").fetchall()
+    owner_map = {r["mac"]: r["owner"] for r in dev_rows}
+
+    zen_enabled = get_setting("zentyal_enabled", "1") == "1"
+    if zen_enabled:
+        zen_client = ZentyalRadiusClient(
+            get_setting("zentyal_host", "192.168.2.124"),
+            get_setting("zentyal_user", "cplaza"),
+            get_setting("zentyal_password", "Jeny9421")
+        )
+        zen_map = zen_client.get_user_mac_mappings()
+        owner_map.update(zen_map)
+
+    for lease in leases:
+        ip          = lease["ip"]
+        mac         = lease["mac"]
+        host        = lease.get("hostname", "")
+        intf        = lease.get("interface", "")
+        vci         = lease.get("vci", "")
+        reserved    = lease.get("reserved", 0)
+        expire_time = lease.get("expire_time", "")
+        owner       = owner_map.get(mac, "")
+        active_macs.add(mac)
+        existing = hist_conn.execute(
+            "SELECT id, owner FROM fortigate_dhcp_history WHERE mac=?", (mac,)
+        ).fetchone()
+        if existing:
+            # Mantener owner existente si no tenemos uno nuevo
+            existing_owner = existing["owner"] if isinstance(existing, dict) and "owner" in existing else (existing[1] if len(existing)>1 else "")
+            final_owner = owner or existing_owner or ""
+            hist_conn.execute(
+                """UPDATE fortigate_dhcp_history
+                   SET ip=?, hostname=?, owner=?, interface=?, vci=?, reserved=?, expire_time=?, status='active', last_seen=?
+                   WHERE mac=?""",
+                (ip, host, final_owner, intf, vci, reserved, expire_time, now_ts, mac)
+            )
+        else:
+            hist_conn.execute(
+                """INSERT INTO fortigate_dhcp_history
+                   (ip, mac, hostname, owner, interface, vci, reserved, expire_time, status, first_seen, last_seen)
+                   VALUES (?,?,?,?,?,?,?,?,'active',?,?)""",
+                (ip, mac, host, owner, intf, vci, reserved, expire_time, now_ts, now_ts)
+            )
+    if active_macs:
+        placeholders = ",".join(["?"] * len(active_macs))
+        hist_conn.execute(
+            f"UPDATE fortigate_dhcp_history SET status='expired' WHERE mac NOT IN ({placeholders})",
+            list(active_macs)
+        )
+    hist_conn.commit()
+    hist_conn.close()
+    return True, f"{len(leases)} concesiones DHCP obtenidas y actualizadas"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ZENTYAL RADIUS CLIENT (802.1X VLAN Log Integration)
+# ─────────────────────────────────────────────────────────────────────────────
+
+class ZentyalRadiusClient:
+    def __init__(self, host, user, password):
+        self.host = host
+        self.user = user
+        self.password = password
+
+    def get_user_mac_mappings(self):
+        """Connects via SSH, reads /var/log/contenedores/radius-vlan.log and returns mac -> user map"""
+        if not self.host or not self.user or not self.password:
+            return {}
+        try:
+            cmd = (
+                f"sshpass -p '{self.password}' ssh -o StrictHostKeyChecking=no -o ConnectTimeout=8 "
+                f"{self.user}@{self.host} 'echo {self.password} | sudo -S tail -n 2000 /var/log/contenedores/radius-vlan.log 2>/dev/null'"
+            )
+            proc = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            out, err = proc.communicate(timeout=15)
+            if proc.returncode != 0:
+                log(f"[-] Error obteniendo logs RADIUS de Zentyal: {err.decode()[:120]}", level="WARN", source="zentyal")
+                return {}
+            
+            lines = out.decode("utf-8", errors="replace").splitlines()
+            mac_user_map = {}
+            # Format: 2026-08-17-14.04.25.863890 - User: frodriguez - VLAN: 103 - NAS-IP: 172.27.201.242 - MAC: 70-68-71-98-18-92
+            for line in lines:
+                if "User:" in line and "MAC:" in line:
+                    try:
+                        parts = line.split(" - ")
+                        username = ""
+                        mac_raw = ""
+                        for part in parts:
+                            part = part.strip()
+                            if part.startswith("User:"):
+                                username = part.replace("User:", "").strip()
+                            elif part.startswith("MAC:"):
+                                mac_raw = part.replace("MAC:", "").strip()
+                        if username and mac_raw:
+                            # Normalize MAC to AA:BB:CC:DD:EE:FF
+                            mac_formatted = mac_raw.replace("-", ":").upper()
+                            mac_user_map[mac_formatted] = username
+                    except Exception:
+                        continue
+            return mac_user_map
+        except Exception as e:
+            log(f"[-] Excepción leyendo logs RADIUS de Zentyal: {e}", level="ERROR", source="zentyal")
+            return {}
+
+# ─────────────────────────────────────────────────────────────────────────────
 # WAZUH CLIENT
 # ─────────────────────────────────────────────────────────────────────────────
+
+
 
 class WazuhClient:
     def __init__(self, url, user, password):
@@ -263,7 +624,7 @@ def call_itop(operation, class_name, fields=None, key_query=None):
     if key_query is not None:
         payload["key"] = key_query
     if operation in ("core/create", "core/update"):
-        payload["comment"] = "Sync-inventario"
+        payload["comment"] = "Netsync"
 
     body = urllib.parse.urlencode({
         "version":  "1.3",
@@ -370,7 +731,7 @@ def mac_reconcile(mac, name, ip, org_id, device_class, extra_fields=None):
     srv_fields = {
         "name":         name,
         "org_id":       org_id,
-        "description":  f"Sincronizado por Sync-inventario el {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}."
+        "description":  f"Sincronizado por Netsync el {now_tz().strftime('%Y-%m-%d %H:%M:%S')}."
     }
     if extra_fields:
         srv_fields.update(extra_fields)
@@ -429,7 +790,7 @@ def sync_software(server_id, packages, org_id):
             break
         name    = (pkg.get("name") or "").strip()
         version = (pkg.get("version") or "").strip()
-        vendor  = (pkg.get("vendor") or pkg.get("architecture") or "").strip()
+        vendor  = (pkg.get("vendor") or pkg.get("architecture") or "Unknown").strip() or "Unknown"
         if not name:
             continue
         soft_id = get_or_create(
@@ -480,7 +841,24 @@ def nmap_scan(network):
     import ipaddress
     arp_map = get_arp_table()
     hosts = []
-    
+
+    # ── Validación: rechazar rangos inválidos / loopback / link-local ────────
+    try:
+        net_obj = ipaddress.ip_network(network.split("/")[0] if "/" in network else network, strict=False)
+        net_addr = str(net_obj)
+        if net_obj.is_loopback:
+            log(f"[⚠] Red '{network}' es rango LOOPBACK (127.x.x.x). Escaneo OMITIDO.", level="WARN", source="nmap")
+            log(f"    → Corrige el segmento en Configuración (¿quisiste decir 172.27.x.x?)", level="WARN", source="nmap")
+            return []
+        if net_obj.is_link_local:
+            log(f"[⚠] Red '{network}' es rango link-local (169.254.x.x). Escaneo OMITIDO.", level="WARN", source="nmap")
+            return []
+        if net_obj.is_multicast:
+            log(f"[⚠] Red '{network}' es rango multicast. Escaneo OMITIDO.", level="WARN", source="nmap")
+            return []
+    except Exception:
+        pass  # Si falla la validación, continúa y deja que nmap lo maneje
+
     # Intentar expandir el CIDR en una lista de IPs individuales
     all_ips = []
     try:
@@ -496,6 +874,7 @@ def nmap_scan(network):
     total_ips = len(all_ips)
     if total_ips == 0:
         return []
+
 
     # Si es una sola IP o un rango muy pequeño, escanear directamente
     if total_ips <= 4:
@@ -547,6 +926,10 @@ def nmap_scan(network):
         if _sync_cancel_requested:
             log("[!] Escaneo Nmap cancelado por el usuario.", level="WARN", source="nmap")
             break
+
+        # IP range label for this batch
+        ip_range_label = f"{batch[0]} – {batch[-1]}" if len(batch) > 1 else batch[0]
+
         try:
             proc = subprocess.Popen(
                 ["nmap", "-sn", "-oX", "-"] + batch,
@@ -554,10 +937,11 @@ def nmap_scan(network):
             )
             out, err = proc.communicate(timeout=45)
             if proc.returncode != 0:
-                log(f"[-] Nmap error en lote {idx+1}/{total_batches}: {err.decode()[:200]}", level="ERROR", source="nmap")
+                log(f"    [-] Lote {idx+1}/{total_batches} [{ip_range_label}] — error nmap: {err.decode()[:120]}", level="ERROR", source="nmap")
                 continue
-                
+
             root = ET.fromstring(out.decode("utf-8", errors="replace"))
+            batch_found = []
             for host in root.findall("host"):
                 status = host.find("status")
                 if status is None or status.get("state") != "up":
@@ -579,21 +963,30 @@ def nmap_scan(network):
                         hostname = h.get("name", "")
                 if ip:
                     hosts.append({"ip": ip, "mac": mac, "hostname": hostname, "vendor": vendor})
+                    batch_found.append(ip)
+
         except subprocess.TimeoutExpired:
-            log(f"[-] Timeout en lote {idx+1}/{total_batches}", level="WARN", source="nmap")
+            log(f"    [-] Lote {idx+1}/{total_batches} [{ip_range_label}] — timeout.", level="WARN", source="nmap")
+            batch_found = []
         except Exception as e:
-            log(f"[-] Excepción en lote {idx+1}/{total_batches}: {e}", level="ERROR", source="nmap")
-            
+            log(f"    [-] Lote {idx+1}/{total_batches} [{ip_range_label}] — excepción: {e}", level="ERROR", source="nmap")
+            batch_found = []
+
         progress_pct = int(((idx + 1) / total_batches) * 100)
-        remaining = total_batches - (idx + 1)
-        # Estimar ~2.5s por lote (incluyendo el delay de 0.5s y ejecución del comando)
-        est_time_remaining = remaining * 2.5
-        log(f"    [+] Lote {idx+1}/{total_batches} procesado ({progress_pct}%). Quedan ~{int(est_time_remaining)}s.", source="nmap")
-        
+        remaining    = total_batches - (idx + 1)
+        est_remaining_s = remaining * 2.5
+
+        if batch_found:
+            found_str = ", ".join(batch_found)
+            log(f"    [✓] Lote {idx+1}/{total_batches} ({progress_pct}%) [{ip_range_label}] — {len(batch_found)} host(s): {found_str}. Quedan ~{int(est_remaining_s)}s.", source="nmap")
+        else:
+            log(f"    [·] Lote {idx+1}/{total_batches} ({progress_pct}%) [{ip_range_label}] — sin respuesta. Quedan ~{int(est_remaining_s)}s.", source="nmap")
+
         # Pausa suave para evitar saturación de red o pico de CPU
         time.sleep(0.5)
-        
+
     return hosts
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # UPSERT DEVICE IN LOCAL DB
@@ -601,8 +994,8 @@ def nmap_scan(network):
 
 def upsert_device(mac, ip, hostname, source, wazuh_agent_id=None,
                   itop_ci_id=None, itop_interface_id=None, vendor=None,
-                  os_name=None, cpu_info=None, ram_mb=None):
-    ts  = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                  os_name=None, cpu_info=None, ram_mb=None, owner=None):
+    ts  = now_tz().strftime("%Y-%m-%d %H:%M:%S")
     conn = get_db()
     existing = conn.execute("SELECT source FROM devices WHERE mac=?", (mac,)).fetchone()
     if existing:
@@ -622,24 +1015,52 @@ def upsert_device(mac, ip, hostname, source, wazuh_agent_id=None,
                 vendor=COALESCE(?,vendor),
                 os_name=COALESCE(?,os_name),
                 cpu_info=COALESCE(?,cpu_info),
-                ram_mb=COALESCE(?,ram_mb)
+                ram_mb=COALESCE(?,ram_mb),
+                owner=CASE WHEN ? IS NOT NULL AND ? != '' THEN ? ELSE owner END
             WHERE mac=?
         """, (ip, hostname, new_src, wazuh_agent_id, itop_ci_id, itop_interface_id,
-              ts, vendor, os_name, cpu_info, ram_mb, mac))
+              ts, vendor, os_name, cpu_info, ram_mb, owner, owner, owner, mac))
+
     else:
         conn.execute("""
             INSERT INTO devices
                 (mac, ip, hostname, source, wazuh_agent_id, itop_ci_id, itop_interface_id,
-                 last_seen, status, vendor, os_name, cpu_info, ram_mb)
-            VALUES (?,?,?,?,?,?,?,?,  'online',?,?,?,?)
+                 last_seen, status, vendor, os_name, cpu_info, ram_mb, owner)
+            VALUES (?,?,?,?,?,?,?,?,  'online',?,?,?,?,?)
         """, (mac, ip, hostname, source, wazuh_agent_id, itop_ci_id, itop_interface_id,
-              ts, vendor, os_name, cpu_info, ram_mb))
+              ts, vendor, os_name, cpu_info, ram_mb, owner))
     conn.commit()
     conn.close()
+
+
+def upsert_software(mac, packages):
+    """Replace software list for a device from Wazuh packages."""
+    if not mac or not packages:
+        return 0
+    ts = now_tz().strftime("%Y-%m-%d %H:%M:%S")
+    conn = get_db()
+    conn.execute("DELETE FROM device_software WHERE mac=?", (mac,))
+    count = 0
+    for pkg in packages:
+        name    = pkg.get("name", "").strip()
+        version = pkg.get("version", "").strip()
+        vendor  = pkg.get("vendor", "").strip()
+        arch    = pkg.get("architecture", "").strip()
+        if not name:
+            continue
+        conn.execute(
+            "INSERT INTO device_software (mac, name, version, vendor, arch, updated) VALUES (?,?,?,?,?,?)",
+            (mac, name, version, vendor, arch, ts)
+        )
+        count += 1
+    conn.commit()
+    conn.close()
+    return count
 
 # ─────────────────────────────────────────────────────────────────────────────
 # MAIN SYNC (Wazuh + Nmap unified)
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 def run_sync():
     global _sync_running, _sync_cancel_requested
@@ -652,7 +1073,7 @@ def run_sync():
 
     try:
         log("━" * 60, source="system")
-        log("  Sync-inventario — Inicio de ciclo de sincronización    ", source="system")
+        log("  Netsync — Inicio de ciclo de sincronización    ", source="system")
         log("━" * 60, source="system")
 
         device_class = get_setting("device_class", "Server")
@@ -660,11 +1081,103 @@ def run_sync():
         do_software  = get_setting("sync_software", "1") == "1"
 
         # ╔══════════════════════════════════════════════════════════╗
+        # ║  FASE 0 — FortiGate DHCP Leases (Enriquecimiento MAC/IP) ║
+        # ╚══════════════════════════════════════════════════════════╝
+        fg_enabled = get_setting("fortigate_enabled", "1") == "1"
+        fg_map = {}  # ip -> {mac, hostname}
+        if fg_enabled:
+            log("", source="system")
+            log("▶ FASE 0: FortiGate DHCP Leases (MAC & Hostname real)", source="fortigate")
+            log("─" * 55, source="fortigate")
+            fg_client = FortiGateClient(
+                get_setting("fortigate_url"),
+                get_setting("fortigate_token"),
+                get_setting("fortigate_vdom", "root")
+            )
+            # 1. Consulta única de validación
+            valid, msg = fg_client.validate_connection()
+            if valid:
+                log(f"[+] Conexión a FortiGate validada correctamente.", source="fortigate")
+                # 2. Consulta única para obtener el total de la tabla en 1 sola llamada (con pausa de 0.2s)
+                time.sleep(0.2)
+                leases = fg_client.get_dhcp_leases()
+                log(f"[+] {len(leases)} concesiones DHCP obtenidas de FortiGate en consulta masiva.", source="fortigate")
+
+                # 3. Persistir historial DHCP (nunca borrar, solo actualizar/agregar)
+                now_ts = time.strftime("%Y-%m-%d %H:%M:%S")
+                active_macs = set()
+                hist_conn = get_db()
+                for lease in leases:
+                    ip   = lease["ip"]
+                    mac  = lease["mac"]
+                    host = lease.get("hostname", "")
+                    intf = lease.get("interface", "")
+                    vci  = lease.get("vci", "")
+                    active_macs.add(mac)
+                    existing = hist_conn.execute(
+                        "SELECT id FROM fortigate_dhcp_history WHERE mac=?", (mac,)
+                    ).fetchone()
+                    if existing:
+                        hist_conn.execute(
+                            """UPDATE fortigate_dhcp_history
+                               SET ip=?, hostname=?, interface=?, vci=?, status='active', last_seen=?
+                               WHERE mac=?""",
+                            (ip, host, intf, vci, now_ts, mac)
+                        )
+                    else:
+                        hist_conn.execute(
+                            """INSERT INTO fortigate_dhcp_history
+                               (ip, mac, hostname, interface, vci, status, first_seen, last_seen)
+                               VALUES (?,?,?,?,?,'active',?,?)""",
+                            (ip, mac, host, intf, vci, now_ts, now_ts)
+                        )
+                # Marcar como expiradas las MACs que ya no aparecen en esta consulta
+                if active_macs:
+                    placeholders = ",".join(["?"] * len(active_macs))
+                    hist_conn.execute(
+                        f"UPDATE fortigate_dhcp_history SET status='expired' WHERE mac NOT IN ({placeholders})",
+                        list(active_macs)
+                    )
+                hist_conn.commit()
+                hist_conn.close()
+                log(f"[+] Historial DHCP actualizado: {len(leases)} activos persistidos.", source="fortigate")
+
+                for lease in leases:
+                    fg_map[lease["ip"]] = {
+                        "mac": lease["mac"],
+                        "hostname": lease["hostname"]
+                    }
+            else:
+                log(f"[-] FortiGate omitido: {msg}", level="WARN", source="fortigate")
+
+        # ╔══════════════════════════════════════════════════════════╗
+        # ║  FASE 0.5 — Zentyal RADIUS 802.1X (Mapeo MAC -> Usuario) ║
+        # ╚══════════════════════════════════════════════════════════╝
+        zen_enabled = get_setting("zentyal_enabled", "1") == "1"
+        zen_map = {}  # mac -> username
+        if zen_enabled:
+            log("", source="system")
+            log("▶ FASE 0.5: Zentyal RADIUS 802.1X (Mapeo MAC -> Usuario)", source="zentyal")
+            log("─" * 55, source="zentyal")
+            zen_client = ZentyalRadiusClient(
+                get_setting("zentyal_host", "192.168.2.124"),
+                get_setting("zentyal_user", "cplaza"),
+                get_setting("zentyal_password", "Jeny9421")
+            )
+            zen_map = zen_client.get_user_mac_mappings()
+            if zen_map:
+                log(f"[+] {len(zen_map)} mapeos de usuario RADIUS 802.1X obtenidos desde Zentyal (/var/log/contenedores/radius-vlan.log).", source="zentyal")
+            else:
+                log("[-] No se obtuvieron mapeos RADIUS de Zentyal.", level="WARN", source="zentyal")
+
+        # ╔══════════════════════════════════════════════════════════╗
         # ║  FASE 1 — Agentes Wazuh (inventario completo)           ║
         # ╚══════════════════════════════════════════════════════════╝
+
         log("", source="system")
         log("▶ FASE 1: Agentes Wazuh (hardware · OS · software)", source="wazuh")
         log("─" * 55, source="wazuh")
+
 
         wazuh = WazuhClient(
             get_setting("wazuh_url"),
@@ -688,16 +1201,20 @@ def run_sync():
                 progress_pct = int(((idx + 1) / total_agents) * 100)
                 log(f"\n[→] [{idx+1}/{total_agents}] Sincronizando '{aname}' (ID: {aid}, IP: {aip}) - {progress_pct}% completado...", source="wazuh")
 
-                # Get primary MAC from network interfaces
+                # Get primary MAC and RADIUS owner from network interfaces
                 ifaces  = wazuh.get_netiface(aid)
                 primary_mac = ""
+                rad_owner   = None
                 for iface in ifaces:
                     m = (iface.get("mac") or "").upper()
                     if m and m not in ("00:00:00:00:00:00", "FF:FF:FF:FF:FF:FF", ""):
-                        primary_mac = m
-                        break
+                        if not primary_mac:
+                            primary_mac = m
+                        if not rad_owner and m in zen_map:
+                            rad_owner = zen_map[m]
                 if not primary_mac:
                     log(f"    [!] Sin MAC detectada, se usará nombre como fallback.", level="WARN", source="wazuh")
+
 
                 # Hardware
                 hw     = wazuh.get_hardware(aid)
@@ -749,7 +1266,10 @@ def run_sync():
                         log(f"    [+] {soft_c} paquetes de software sincronizados.", source="wazuh")
 
                 # Local DB
+                if rad_owner:
+                    log(f"    [+] {aname} ({primary_mac}): usuario RADIUS 802.1X asociado → {rad_owner}", source="zentyal")
                 upsert_device(
+
                     mac             = primary_mac or f"wazuh-{aid}",
                     ip              = aip,
                     hostname        = aname,
@@ -759,14 +1279,21 @@ def run_sync():
                     itop_interface_id=iface_id,
                     os_name         = os_str or None,
                     cpu_info        = cpu_str or None,
-                    ram_mb          = ram_str or None
+                    ram_mb          = ram_str or None,
+                    owner           = rad_owner
                 )
+
+                # Save software locally
+                dev_mac = primary_mac or f"wazuh-{aid}"
+                if do_software and pkgs:
+                    sw_count = upsert_software(dev_mac, pkgs)
+                    log(f"    [+] {sw_count} paquetes guardados localmente.", source="wazuh")
                 # Log history checkpoint
                 hist_mac = primary_mac or f"wazuh-{aid}"
                 conn = get_db()
                 conn.execute(
                     "INSERT INTO device_history (mac, status, timestamp) VALUES (?, ?, ?)",
-                    (hist_mac, "online", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+                    (hist_mac, "online", now_tz().strftime("%Y-%m-%d %H:%M:%S"))
                 )
                 conn.commit()
                 conn.close()
@@ -795,13 +1322,31 @@ def run_sync():
             if _sync_cancel_requested:
                 log("[!] Sincronización cancelada por el usuario. Deteniendo Fase 2.", level="WARN", source="nmap")
                 break
-            net  = seg["network"]
+            net   = seg["network"]
             sname = seg["name"]
+            seg_id = seg["id"]
             log(f"\n[→] Escaneando segmento '{sname}' ({net})...", source="nmap")
 
+            t_scan_start = now_tz()
             hosts = nmap_scan(net)
+            t_scan_end = now_tz()
             disc_ips = {h["ip"] for h in hosts}
+            duration_s = (t_scan_end - t_scan_start).total_seconds()
             log(f"    [+] {len(hosts)} hosts activos encontrados.", source="nmap")
+
+            # Persist scan result for this segment
+            conn_sr = get_db()
+            conn_sr.execute(
+                "INSERT INTO segment_scans (segment_id, segment_name, network, timestamp, hosts_up, duration_s) VALUES (?,?,?,?,?,?)",
+                (seg_id, sname, net, t_scan_start.strftime("%Y-%m-%d %H:%M:%S"), len(hosts), round(duration_s, 1))
+            )
+            # Keep only last 30 scan records per segment
+            conn_sr.execute(
+                "DELETE FROM segment_scans WHERE segment_id=? AND id NOT IN (SELECT id FROM segment_scans WHERE segment_id=? ORDER BY id DESC LIMIT 30)",
+                (seg_id, seg_id)
+            )
+            conn_sr.commit()
+            conn_sr.close()
 
             for h in hosts:
                 ip       = h["ip"]
@@ -809,19 +1354,33 @@ def run_sync():
                 hostname = h["hostname"]
                 vendor   = h["vendor"]
 
-                # Sin MAC (típico en redes enrutadas L3), generamos una MAC determinista basada en la IP
+                # Si FortiGate conoce esta IP por DHCP, usar su MAC y Hostname real
+                fg_info = fg_map.get(ip, {})
+                if fg_info.get("mac"):
+                    mac = fg_info["mac"]
+                    vendor = vendor or "FortiGate DHCP Lease"
+                    log(f"    [+] {ip}: enriquecido desde FortiGate DHCP → MAC real {mac}", source="nmap")
+                if fg_info.get("hostname") and not hostname:
+                    hostname = fg_info["hostname"]
+
+                # Sin MAC ARP visible ni en FortiGate: generar MAC sintética basada en IP para redes remotas
                 if not mac:
-                    import hashlib
-                    h = hashlib.md5(ip.encode()).hexdigest()
-                    mac = f"02:{h[0:2]}:{h[2:4]}:{h[4:6]}:{h[6:8]}:{h[8:10]}".upper()
-                    if not vendor:
-                        vendor = "Synthetic L3 Host"
+                    parts = ip.split(".")
+                    if len(parts) == 4:
+                        mac = "02:00:{:02X}:{:02X}:{:02X}:{:02X}".format(
+                            int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3])
+                        )
+                        vendor = vendor or "(Sin MAC física — subred remota)"
+                        log(f"    [~] {ip}: sin MAC ARP visible → usando MAC sintética {mac}", source="nmap")
+                    else:
+                        continue
+
 
                 # Log history checkpoint
                 conn = get_db()
                 conn.execute(
                     "INSERT INTO device_history (mac, status, timestamp) VALUES (?, ?, ?)",
-                    (mac, "online", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+                    (mac, "online", now_tz().strftime("%Y-%m-%d %H:%M:%S"))
                 )
                 conn.commit()
                 conn.close()
@@ -838,7 +1397,7 @@ def run_sync():
                         conn = get_db()
                         conn.execute(
                             "UPDATE devices SET ip=?, last_seen=?, status='online' WHERE mac=?",
-                            (ip, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), mac)
+                            (ip, now_tz().strftime("%Y-%m-%d %H:%M:%S"), mac)
                         )
                         conn.commit()
                         conn.close()
@@ -863,6 +1422,11 @@ def run_sync():
                 else:
                     nmap_upd += 1
 
+                # Si Zentyal RADIUS conoce la MAC, asociar usuario como Responsable
+                rad_owner = zen_map.get(mac)
+                if rad_owner:
+                    log(f"    [+] {ip} ({mac}): usuario RADIUS 802.1X asociado → {rad_owner}", source="zentyal")
+
                 upsert_device(
                     mac               = mac,
                     ip                = ip,
@@ -870,8 +1434,10 @@ def run_sync():
                     source            = "nmap",
                     itop_ci_id        = srv_id,
                     itop_interface_id = iface_id,
-                    vendor            = vendor
+                    vendor            = vendor,
+                    owner             = rad_owner
                 )
+
 
             # Detect offline devices in this segment prefix
             prefix = net.rsplit(".", 1)[0] + "."
@@ -888,7 +1454,7 @@ def run_sync():
                     conn.execute("UPDATE devices SET status='offline' WHERE mac=?", (dev["mac"],))
                     conn.execute(
                         "INSERT INTO device_history (mac, status, timestamp) VALUES (?, ?, ?)",
-                        (dev["mac"], "offline", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+                        (dev["mac"], "offline", now_tz().strftime("%Y-%m-%d %H:%M:%S"))
                     )
                     conn.commit()
                     conn.close()
@@ -901,12 +1467,12 @@ def run_sync():
         # ─── FINAL SUMMARY ───────────────────────────────────────────────────
         log("", source="system")
         log(f"━ Sync completado ━  Wazuh: {wazuh_count} agentes  |  Nmap: {nmap_new} nuevos, {nmap_upd} actualizados", source="system")
-        set_setting("last_sync_time",   datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        set_setting("last_sync_time",   now_tz().strftime("%Y-%m-%d %H:%M:%S"))
         set_setting("last_sync_status", f"OK — {wazuh_count} Wazuh · {nmap_new} nuevos Nmap")
 
         # Clean up history entries older than 30 days
         conn = get_db()
-        thirty_days_ago = (datetime.now() - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+        thirty_days_ago = (now_tz() - timedelta(days=90)).strftime("%Y-%m-%d %H:%M:%S")
         conn.execute("DELETE FROM device_history WHERE timestamp < ?", (thirty_days_ago,))
         conn.commit()
         conn.close()
@@ -929,12 +1495,12 @@ def _update_next_sync():
     stype = get_setting("schedule_type", "daily")
     if stype == "interval":
         mins = int(get_setting("schedule_interval", "60"))
-        nxt  = datetime.now() + timedelta(minutes=mins)
+        nxt  = now_tz() + timedelta(minutes=mins)
     else:
         t    = get_setting("schedule_time", "02:00")
         h, m = map(int, t.split(":"))
-        nxt  = datetime.now().replace(hour=h, minute=m, second=0, microsecond=0)
-        if nxt <= datetime.now():
+        nxt  = now_tz().replace(hour=h, minute=m, second=0, microsecond=0)
+        if nxt <= now_tz():
             nxt += timedelta(days=1)
     set_setting("next_sync_time", nxt.strftime("%Y-%m-%d %H:%M:%S"))
 
@@ -945,8 +1511,8 @@ def scheduler_loop():
         try:
             nxt_str = get_setting("next_sync_time", "")
             if nxt_str:
-                nxt = datetime.strptime(nxt_str, "%Y-%m-%d %H:%M:%S")
-                if datetime.now() >= nxt:
+                nxt = datetime.strptime(nxt_str, "%Y-%m-%d %H:%M:%S").replace(tzinfo=get_app_timezone())
+                if now_tz() >= nxt:
                     log("[*] Scheduler: iniciando sync programado...", source="system")
                     threading.Thread(target=run_sync, daemon=True).start()
                     _update_next_sync()
@@ -974,6 +1540,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(body)
+
+    def do_HEAD(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.end_headers()
 
     def _is_authenticated(self):
         cookie_header = self.headers.get("Cookie", "")
@@ -1035,10 +1606,14 @@ class Handler(BaseHTTPRequestHandler):
 
         if p == "/api/stats":
             conn = get_db()
-            total   = conn.execute("SELECT COUNT(*) FROM devices").fetchone()[0]
-            w_count = conn.execute("SELECT COUNT(*) FROM devices WHERE source IN ('wazuh','both')").fetchone()[0]
-            n_only  = conn.execute("SELECT COUNT(*) FROM devices WHERE source='nmap'").fetchone()[0]
-            online  = conn.execute("SELECT COUNT(*) FROM devices WHERE status='online'").fetchone()[0]
+            r_tot = conn.execute("SELECT COUNT(*) AS c FROM devices").fetchone()
+            r_waz = conn.execute("SELECT COUNT(*) AS c FROM devices WHERE source IN ('wazuh','both')").fetchone()
+            r_nmp = conn.execute("SELECT COUNT(*) AS c FROM devices WHERE source='nmap'").fetchone()
+            r_onl = conn.execute("SELECT COUNT(*) AS c FROM devices WHERE status='online'").fetchone()
+            total   = r_tot['c'] if r_tot else 0
+            w_count = r_waz['c'] if r_waz else 0
+            n_only  = r_nmp['c'] if r_nmp else 0
+            online  = r_onl['c'] if r_onl else 0
             conn.close()
             self._json({
                 "total":            total,
@@ -1049,7 +1624,7 @@ class Handler(BaseHTTPRequestHandler):
                 "last_sync_time":   get_setting("last_sync_time"),
                 "last_sync_status": get_setting("last_sync_status"),
                 "next_sync_time":   get_setting("next_sync_time"),
-                "server_time":      datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                "server_time":      now_tz().strftime("%Y-%m-%d %H:%M:%S")
             }); return
 
         if p == "/api/devices":
@@ -1064,14 +1639,91 @@ class Handler(BaseHTTPRequestHandler):
             conn.close()
             self._json([dict(r) for r in rows]); return
 
+        if p == "/api/device":
+            import urllib.parse as up
+            qs  = up.parse_qs(self.path.split("?")[1] if "?" in self.path else "")
+            mac = qs.get("mac", [""])[0]
+            if not mac:
+                self._json({"error": "mac required"}, 400); return
+            conn = get_db()
+            dev = conn.execute("SELECT * FROM devices WHERE mac=?", (mac,)).fetchone()
+            if not dev:
+                conn.close()
+                self._json({"error": "not found"}, 404); return
+            # History (last 30 events)
+            hist = conn.execute(
+                "SELECT status, timestamp FROM device_history WHERE mac=? ORDER BY id DESC LIMIT 30",
+                (mac,)
+            ).fetchall()
+            # Uptime stats (last 90 days)
+            r_on  = conn.execute("SELECT COUNT(*) AS c FROM device_history WHERE mac=? AND status='online'",  (mac,)).fetchone()
+            r_off = conn.execute("SELECT COUNT(*) AS c FROM device_history WHERE mac=? AND status='offline'", (mac,)).fetchone()
+            # Software packages
+            pkgs = conn.execute("SELECT name, version, vendor, arch FROM device_software WHERE mac=? ORDER BY name", (mac,)).fetchall()
+            conn.close()
+            d = dict(dev)
+            d["history"]          = [{"status": h["status"], "timestamp": h["timestamp"]} for h in reversed(hist)]
+            d["history_online"]   = r_on["c"]  if r_on  else 0
+            d["history_offline"]  = r_off["c"] if r_off else 0
+            d["software"]         = [dict(p) for p in pkgs]
+            self._json(d); return
+
+
         if p == "/api/devices/history":
             import urllib.parse as up
             qs  = up.parse_qs(self.path.split("?")[1] if "?" in self.path else "")
             mac = qs.get("mac", [""])[0]
             conn = get_db()
-            rows = conn.execute("SELECT status, timestamp FROM device_history WHERE mac=? ORDER BY id DESC LIMIT 50", (mac,)).fetchall()
+            rows = conn.execute("SELECT status, timestamp FROM device_history WHERE mac=? ORDER BY id DESC LIMIT 500", (mac,)).fetchall()
             conn.close()
             self._json([{"status": r["status"], "timestamp": r["timestamp"]} for r in reversed(rows)]); return
+
+        if p == "/api/fortigate/dhcp-sync":
+            ok, msg = sync_dhcp_history()
+            self._json({"success": ok, "message": msg}); return
+
+        if p == "/api/fortigate/dhcp-history":
+            import urllib.parse as up
+            qs      = up.parse_qs(self.path.split("?")[1] if "?" in self.path else "")
+            search  = qs.get("q", [""])[0].strip().lower()
+            status  = qs.get("status", ["ALL"])[0]  # ALL | active | expired
+            conn    = get_db()
+            base_q  = "SELECT * FROM fortigate_dhcp_history"
+            clauses = []
+            params  = []
+            if status != "ALL":
+                clauses.append("status=?")
+                params.append(status)
+            if search:
+                clauses.append("(LOWER(ip) LIKE ? OR LOWER(mac) LIKE ? OR LOWER(hostname) LIKE ? OR LOWER(owner) LIKE ? OR LOWER(interface) LIKE ?)")
+                s = f"%{search}%"
+                params += [s, s, s, s, s]
+            if clauses:
+                base_q += " WHERE " + " AND ".join(clauses)
+            base_q += " ORDER BY last_seen DESC"
+            rows = conn.execute(base_q, params).fetchall()
+            conn.close()
+            self._json([dict(r) for r in rows]); return
+
+        if p == "/api/fortigate/dhcp-history/export":
+            import csv, io, urllib.parse as up
+            conn  = get_db()
+            rows  = conn.execute("SELECT ip, mac, hostname, owner, interface, vci, reserved, expire_time, status, first_seen, last_seen FROM fortigate_dhcp_history ORDER BY last_seen DESC").fetchall()
+            conn.close()
+            buf = io.StringIO()
+            writer = csv.writer(buf)
+            writer.writerow(["IP", "MAC", "Hostname", "Responsable", "Interfaz", "VCI / Tipo", "Tipo Lease", "Vencimiento Lease", "Estado", "Primera Vez", "Último Visto"])
+            for r in rows:
+                tipo_lease = "Reserva Estática" if r["reserved"] else "Dinámica"
+                writer.writerow([r["ip"], r["mac"], r["hostname"] or "", r["owner"] or "", r["interface"] or "", r["vci"] or "", tipo_lease, r["expire_time"] or "", r["status"], r["first_seen"] or "", r["last_seen"] or ""])
+            csv_bytes = buf.getvalue().encode("utf-8-sig")  # BOM para Excel en español
+            self.send_response(200)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", "attachment; filename=\"dhcp_fortigate_historico.csv\"")
+            self.send_header("Content-Length", str(len(csv_bytes)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(csv_bytes); return
 
         if p == "/api/segments":
             conn = get_db()
@@ -1103,7 +1755,28 @@ class Handler(BaseHTTPRequestHandler):
             conn.close()
             self._json([dict(r) for r in rows]); return
 
+
+        if p == "/api/segments/scan-results":
+            conn = get_db()
+            segs = conn.execute("SELECT * FROM segments ORDER BY id").fetchall()
+            results = []
+            for s in segs:
+                scans = conn.execute(
+                    "SELECT * FROM segment_scans WHERE segment_id=? ORDER BY id DESC LIMIT 30",
+                    (s["id"],)
+                ).fetchall()
+                results.append({
+                    "id":      s["id"],
+                    "name":    s["name"],
+                    "network": s["network"],
+                    "enabled": s["enabled"],
+                    "scans":   [dict(r) for r in scans]
+                })
+            conn.close()
+            self._json(results); return
+
         self._json({"error": "not found"}, 404)
+
 
     # ── POST ─────────────────────────────────────────────────────────────────
     def do_POST(self):
@@ -1228,6 +1901,54 @@ class Handler(BaseHTTPRequestHandler):
             log("[+] Configuración guardada.", source="system")
             self._json({"success": True}); return
 
+        if p == "/api/fortigate/dhcp-sync":
+            ok, msg = sync_dhcp_history()
+            self._json({"success": ok, "message": msg}); return
+
+        if p == "/api/segments/edit":
+            sid  = data.get("id")
+            name = (data.get("name") or "").strip()
+            net  = (data.get("network") or "").strip()
+            if sid and name and net:
+                conn = get_db()
+                conn.execute("UPDATE segments SET name=?, network=? WHERE id=?", (name, net, sid))
+                conn.commit()
+                conn.close()
+                log(f"[+] Segmento actualizado ID {sid}: {name} ({net})", source="system")
+                self._json({"success": True}); return
+            else:
+                self._json({"success": False, "message": "ID, nombre y red requeridos"}); return
+
+        if p.startswith("/api/segments/scan/"):
+            sid = p.split("/api/segments/scan/")[1]
+            conn = get_db()
+            seg_row = conn.execute("SELECT * FROM segments WHERE id=?", (sid,)).fetchone()
+            conn.close()
+            if not seg_row:
+                self._json({"success": False, "message": "Segmento no encontrado"}); return
+            def _run_segment_scan(seg):
+                seg_id   = seg["id"]
+                sname    = seg["name"]
+                net      = seg["network"]
+                log(f"[→] Escaneo manual: segmento '{sname}' ({net})...", source="nmap")
+                t_start  = now_tz()
+                hosts    = nmap_scan(net)
+                duration = (now_tz() - t_start).total_seconds()
+                log(f"    [+] {len(hosts)} hosts activos encontrados en '{sname}'.", source="nmap")
+                conn2 = get_db()
+                conn2.execute(
+                    "INSERT INTO segment_scans (segment_id, segment_name, network, timestamp, hosts_up, duration_s) VALUES (?,?,?,?,?,?)",
+                    (seg_id, sname, net, t_start.strftime("%Y-%m-%d %H:%M:%S"), len(hosts), round(duration, 1))
+                )
+                conn2.execute(
+                    "DELETE FROM segment_scans WHERE segment_id=? AND id NOT IN (SELECT id FROM segment_scans WHERE segment_id=? ORDER BY id DESC LIMIT 30)",
+                    (seg_id, seg_id)
+                )
+                conn2.commit()
+                conn2.close()
+            threading.Thread(target=_run_segment_scan, args=(dict(seg_row),), daemon=True).start()
+            self._json({"success": True, "message": f"Escaneo de '{seg_row['name']}' iniciado."}); return
+
         if p == "/api/segments/add":
             name = (data.get("name") or "").strip()
             net  = (data.get("network") or "").strip()
@@ -1293,8 +2014,17 @@ class Handler(BaseHTTPRequestHandler):
             set_setting("itop_password", orig[2])
             self._json({"success": res is not None}); return
 
+        elif p == "/api/test/fortigate":
+            url   = data.get("fortigate_url",   get_setting("fortigate_url"))
+            token = data.get("fortigate_token", get_setting("fortigate_token"))
+            vdom  = data.get("fortigate_vdom",  get_setting("fortigate_vdom", "root"))
+            cli = FortiGateClient(url, token, vdom)
+            ok, msg = cli.validate_connection()
+            self._json({"success": ok, "message": msg}); return
+
         else:
             self._json({"error": "not found"}, 404)
+
 
     def do_OPTIONS(self):
         self.send_response(204)
@@ -1304,19 +2034,128 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
 # ─────────────────────────────────────────────────────────────────────────────
-# ENTRYPOINT
+# ENTRYPOINT & HTTPS SERVER (DUAL PROTOCOL: HTTP REDIRECT + HTTPS)
 # ─────────────────────────────────────────────────────────────────────────────
 
 PORT = 5004
+CERT_FILE = os.path.join(BASE_DIR, "cert.pem")
+KEY_FILE  = os.path.join(BASE_DIR, "key.pem")
+
+def ensure_ssl_certs():
+    """Generates self-signed SSL certificates with Subject Alternative Names (SAN) if they don't exist."""
+    if not (os.path.exists(CERT_FILE) and os.path.exists(KEY_FILE)):
+        try:
+            log("[*] Generando certificado SSL autofirmado (HTTPS + SAN)...", source="system")
+            san_ext = "subjectAltName=IP:192.168.2.126,IP:192.168.1.156,IP:127.0.0.1,DNS:localhost,DNS:sync-inventario"
+            subprocess.run([
+                "openssl", "req", "-x509", "-newkey", "rsa:2048",
+                "-keyout", KEY_FILE,
+                "-out", CERT_FILE,
+                "-days", "3650",
+                "-nodes",
+                "-subj", "/CN=192.168.2.126/O=Netsync",
+                "-addext", san_ext
+            ], check=True, capture_output=True)
+            log(f"[+] Certificados SSL listos ({CERT_FILE}, {KEY_FILE}).", source="system")
+        except Exception as e:
+            log(f"[-] Error al generar certificados SSL: {e}", level="ERROR", source="system")
+
+class DualProtocolServer(ThreadingHTTPServer):
+    """
+    ThreadingHTTPServer that seamlessly handles both HTTPS and plain HTTP on the same port.
+    If a client connects with plain HTTP (e.g. http://192.168.2.126:5004/), it sends a 302 redirect
+    to https://192.168.2.126:5004/.
+    """
+    def __init__(self, server_address, RequestHandlerClass, ssl_context=None):
+        super().__init__(server_address, RequestHandlerClass)
+        self.ssl_context = ssl_context
+
+    def get_request(self):
+        while True:
+            sock, client_address = self.socket.accept()
+            if not self.ssl_context:
+                return sock, client_address
+            try:
+                sock.settimeout(3.0)
+                peek = sock.recv(6, socket.MSG_PEEK)
+                if not peek:
+                    sock.close()
+                    continue
+                if peek[0] == 0x16:  # TLS Handshake ClientHello
+                    ssock = self.ssl_context.wrap_socket(sock, server_side=True)
+                    ssock.settimeout(None)
+                    return ssock, client_address
+                else:  # Plain HTTP -> Redirect to HTTPS
+                    data = sock.recv(2048).decode("latin1", errors="ignore")
+                    host = f"192.168.2.126:{self.server_port}"
+                    path = "/"
+                    lines = data.split("\r\n")
+                    if lines and len(lines[0].split()) >= 2:
+                        path = lines[0].split()[1]
+                    for line in lines:
+                        if line.lower().startswith("host:"):
+                            host = line.split(":", 1)[1].strip()
+                    if ":" not in host and self.server_port not in (80, 443):
+                        host = f"{host}:{self.server_port}"
+                    redirect_url = f"https://{host}{path}"
+                    body = (
+                        f"<!DOCTYPE html><html><head><meta http-equiv=\"refresh\" content=\"0;url={redirect_url}\">"
+                        f"<title>Redirecting</title></head><body>Redirecting to <a href=\"{redirect_url}\">{redirect_url}</a></body></html>"
+                    ).encode("utf-8")
+                    resp = (
+                        f"HTTP/1.1 302 Found\r\n"
+                        f"Location: {redirect_url}\r\n"
+                        f"Content-Type: text/html; charset=utf-8\r\n"
+                        f"Content-Length: {len(body)}\r\n"
+                        f"Connection: close\r\n\r\n"
+                    ).encode("utf-8") + body
+                    try:
+                        sock.sendall(resp)
+                    except Exception:
+                        pass
+                    try:
+                        sock.close()
+                    except Exception:
+                        pass
+                    continue
+            except Exception:
+                try:
+                    sock.close()
+                except Exception:
+                    pass
+                continue
+
+    def handle_error(self, request, client_address):
+        exc_type, exc_val, _ = sys.exc_info()
+        if exc_type and issubclass(exc_type, (ssl.SSLError, ConnectionResetError, BrokenPipeError)):
+            return
+        super().handle_error(request, client_address)
 
 def main():
     init_db()
     set_setting("sync_in_progress", "0")
-    log(f"{'━'*60}", source="system")
-    log(f"  Sync-inventario  →  http://0.0.0.0:{PORT}", source="system")
-    log(f"{'━'*60}", source="system")
+    ensure_ssl_certs()
+    
     threading.Thread(target=scheduler_loop, daemon=True).start()
-    server = HTTPServer(("0.0.0.0", PORT), Handler)
+
+    ssl_ctx = None
+    if os.path.exists(CERT_FILE) and os.path.exists(KEY_FILE):
+        try:
+            ssl_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ssl_ctx.load_cert_chain(certfile=CERT_FILE, keyfile=KEY_FILE)
+        except Exception as e:
+            log(f"[-] Error cargando certificados SSL: {e}", level="WARN", source="system")
+
+    server = DualProtocolServer(("0.0.0.0", PORT), Handler, ssl_context=ssl_ctx)
+    log(f"{'━'*60}", source="system")
+    if ssl_ctx:
+        log(f"  Netsync (HTTPS)         →  https://192.168.2.126:{PORT}", source="system")
+        log(f"  Redirección HTTP activa →  http://192.168.2.126:{PORT} ➔ HTTPS", source="system")
+        log(f"  Certificado SSL         →  {CERT_FILE}", source="system")
+    else:
+        log(f"  Netsync (HTTP)          →  http://0.0.0.0:{PORT}", source="system")
+    log(f"{'━'*60}", source="system")
+
     try:
         server.serve_forever()
     except KeyboardInterrupt:

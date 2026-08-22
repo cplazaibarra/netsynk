@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sync-inventario — CMDB Unificado</title>
+<title>Netsync — CMDB Unificado</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* ──────────────────── RESET & BASE ──────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
 :root {
   --bg-base:      #0a0e1a;
   --bg-surface:   #0f1526;
@@ -18,11 +18,9 @@
   --bg-input:     #0c1220;
   --border:       #1e2d50;
   --border-light: #253557;
-
   --accent:       #3b82f6;
   --accent-glow:  rgba(59,130,246,.25);
   --accent-dark:  #1d4ed8;
-
   --green:        #22c55e;
   --green-glow:   rgba(34,197,94,.2);
   --yellow:       #f59e0b;
@@ -30,17 +28,14 @@
   --red-glow:     rgba(239,68,68,.2);
   --purple:       #a855f7;
   --cyan:         #06b6d4;
-
   --text-primary:   #e2e8f0;
   --text-secondary: #94a3b8;
   --text-muted:     #475569;
-
   --radius:   10px;
   --radius-lg: 16px;
   --shadow:   0 4px 24px rgba(0,0,0,.4);
   --shadow-lg:0 8px 48px rgba(0,0,0,.6);
 }
-
 html { scroll-behavior: smooth; }
 body {
   font-family: 'Inter', sans-serif;
@@ -50,15 +45,12 @@ body {
   line-height: 1.6;
   font-size: 14px;
 }
-
 /* ──────────────────── SCROLLBAR ──────────────────── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: var(--bg-base); }
 ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
-
 /* ──────────────────── LAYOUT ──────────────────── */
 .app-wrapper { display: flex; flex-direction: column; min-height: 100vh; }
-
 /* ──────────────────── TOPBAR ──────────────────── */
 .topbar {
   display: flex;
@@ -73,7 +65,6 @@ body {
   z-index: 100;
   backdrop-filter: blur(8px);
 }
-
 .logo {
   display: flex;
   align-items: center;
@@ -102,13 +93,11 @@ body {
   letter-spacing: .5px;
   -webkit-text-fill-color: var(--text-muted);
 }
-
 .topbar-right {
   display: flex;
   align-items: center;
   gap: 14px;
 }
-
 .sync-status {
   display: flex;
   align-items: center;
@@ -128,9 +117,7 @@ body {
 }
 .status-dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green-glow); }
 .status-dot.error { background: var(--red); }
-
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
-
 /* ──────────────────── BUTTONS ──────────────────── */
 .btn {
   display: inline-flex;
@@ -154,27 +141,22 @@ body {
 .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px var(--accent-glow); }
 .btn-primary:active { transform: translateY(0); }
 .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
-
 .btn-ghost {
   background: transparent;
   color: var(--text-secondary);
   border: 1px solid var(--border);
 }
 .btn-ghost:hover { background: var(--bg-hover); color: var(--text-primary); }
-
 .btn-danger {
   background: rgba(239,68,68,.15);
   color: var(--red);
   border: 1px solid rgba(239,68,68,.3);
 }
 .btn-danger:hover { background: rgba(239,68,68,.25); }
-
 .btn-sm { padding: 4px 12px; font-size: 12px; }
 .btn-xs { padding: 3px 8px; font-size: 11px; border-radius: 6px; }
-
 /* ──────────────────── MAIN CONTENT ──────────────────── */
 .main { flex: 1; padding: 28px; max-width: 1600px; margin: 0 auto; width: 100%; }
-
 /* ──────────────────── STAT CARDS ──────────────────── */
 .stats-grid {
   display: grid;
@@ -182,7 +164,6 @@ body {
   gap: 16px;
   margin-bottom: 28px;
 }
-
 .stat-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -194,7 +175,6 @@ body {
   transition: border-color .2s, transform .2s;
 }
 .stat-card:hover { border-color: var(--border-light); transform: translateY(-2px); }
-
 .stat-icon {
   width: 48px; height: 48px;
   border-radius: 12px;
@@ -207,7 +187,6 @@ body {
 .stat-icon.purple { background: rgba(168,85,247,.15); }
 .stat-icon.cyan   { background: rgba(6,182,212,.15);  }
 .stat-icon.yellow { background: rgba(245,158,11,.15); }
-
 .stat-val {
   font-size: 32px;
   font-weight: 700;
@@ -219,7 +198,6 @@ body {
   color: var(--text-secondary);
   margin-top: 4px;
 }
-
 /* ──────────────────── SYNC BAR ──────────────────── */
 .sync-bar {
   background: var(--bg-card);
@@ -237,7 +215,6 @@ body {
 .sync-info-title { font-weight: 600; font-size: 15px; }
 .sync-info-sub { font-size: 12px; color: var(--text-secondary); }
 .sync-actions { display: flex; gap: 10px; align-items: center; }
-
 /* ──────────────────── TABS ──────────────────── */
 .tabs {
   display: flex;
@@ -263,10 +240,8 @@ body {
   border-bottom-color: var(--accent);
 }
 .tab-btn:hover:not(.active) { color: var(--text-primary); }
-
 .tab-panel { display: none; }
 .tab-panel.active { display: block; }
-
 /* ──────────────────── INVENTORY TABLE ──────────────────── */
 .table-toolbar {
   display: flex;
@@ -296,7 +271,6 @@ body {
   width: 100%;
 }
 .search-box span { color: var(--text-muted); font-size: 14px; }
-
 .filter-pills {
   display: flex;
   gap: 6px;
@@ -315,14 +289,12 @@ body {
 }
 .pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 .pill:hover:not(.active) { border-color: var(--border-light); color: var(--text-primary); }
-
 .table-wrap {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
-
 table { width: 100%; border-collapse: collapse; }
 thead {
   background: var(--bg-surface);
@@ -342,14 +314,12 @@ th {
 }
 th:hover { color: var(--text-secondary); }
 th.sorted { color: var(--accent); }
-
 tbody tr {
   border-bottom: 1px solid var(--border);
   transition: background .15s;
 }
 tbody tr:last-child { border-bottom: none; }
 tbody tr:hover { background: var(--bg-hover); }
-
 td {
   padding: 11px 16px;
   font-size: 13px;
@@ -358,7 +328,6 @@ td {
 }
 td.mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
 td .bold { color: var(--text-primary); font-weight: 600; }
-
 /* Badges */
 .badge {
   display: inline-flex;
@@ -376,9 +345,7 @@ td .bold { color: var(--text-primary); font-weight: 600; }
 .badge-online  { background: rgba(34,197,94,.12); color: var(--green);   border: 1px solid rgba(34,197,94,.25); }
 .badge-offline { background: rgba(239,68,68,.12); color: var(--red);     border: 1px solid rgba(239,68,68,.25); }
 .badge-unknown { background: rgba(71,85,105,.2);  color: var(--text-muted); border: 1px solid var(--border); }
-
 .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
-
 /* ──────────────────── INLINE EDIT ──────────────────── */
 .editable-cell {
   display: flex;
@@ -403,7 +370,6 @@ td .bold { color: var(--text-primary); font-weight: 600; }
 }
 tr:hover .edit-icon { opacity: 1; }
 .edit-icon:hover { background: var(--bg-hover); color: var(--accent); }
-
 /* ──────────────────── MODAL ──────────────────── */
 .modal-overlay {
   display: none;
@@ -427,7 +393,6 @@ tr:hover .edit-icon { opacity: 1; }
   animation: slideUp .2s ease;
 }
 @keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
-
 .modal-title {
   font-size: 18px;
   font-weight: 700;
@@ -442,9 +407,7 @@ tr:hover .edit-icon { opacity: 1; }
   font-family: 'JetBrains Mono', monospace;
   font-weight: 400;
 }
-
 .form-grid { display: flex; flex-direction: column; gap: 14px; }
-
 .form-group { display: flex; flex-direction: column; gap: 5px; }
 .form-label {
   font-size: 12px;
@@ -472,14 +435,12 @@ tr:hover .edit-icon { opacity: 1; }
 .form-select option { background: var(--bg-card); }
 .form-textarea { resize: vertical; min-height: 70px; }
 .form-hint { font-size: 11px; color: var(--text-muted); }
-
 .modal-actions {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
   margin-top: 24px;
 }
-
 /* ──────────────────── CONFIG PANEL ──────────────────── */
 .config-layout {
   display: grid;
@@ -509,10 +470,8 @@ tr:hover .edit-icon { opacity: 1; }
 }
 .config-nav-btn.active { background: var(--bg-hover); color: var(--text-primary); }
 .config-nav-btn:hover:not(.active) { background: var(--bg-hover); }
-
 .config-section { display: none; }
 .config-section.active { display: block; }
-
 .config-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -527,10 +486,8 @@ tr:hover .edit-icon { opacity: 1; }
   align-items: center;
   gap: 8px;
 }
-
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .form-row-3 { grid-template-columns: 1fr 1fr 1fr; }
-
 .test-result {
   padding: 8px 12px;
   border-radius: 6px;
@@ -540,7 +497,6 @@ tr:hover .edit-icon { opacity: 1; }
 }
 .test-result.ok    { background: rgba(34,197,94,.15); color: var(--green); display: block; }
 .test-result.error { background: rgba(239,68,68,.15); color: var(--red);   display: block; }
-
 /* ──────────────────── SEGMENTS ──────────────────── */
 .segment-list {
   display: flex;
@@ -561,7 +517,6 @@ tr:hover .edit-icon { opacity: 1; }
 .segment-name { font-weight: 600; color: var(--text-primary); font-size: 13px; }
 .segment-net  { font-size: 12px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
 .segment-actions { display: flex; gap: 6px; }
-
 .toggle-switch {
   width: 36px; height: 20px;
   background: var(--bg-input);
@@ -582,7 +537,6 @@ tr:hover .edit-icon { opacity: 1; }
 }
 .toggle-switch.on { background: var(--accent); border-color: var(--accent); }
 .toggle-switch.on::after { background: #fff; left: 18px; }
-
 /* ──────────────────── LOGS ──────────────────── */
 .log-toolbar {
   display: flex;
@@ -613,7 +567,6 @@ tr:hover .edit-icon { opacity: 1; }
 .log-msg.ERROR  { color: var(--red); }
 .log-msg.WARN   { color: var(--yellow); }
 .log-msg.INFO   { color: var(--text-secondary); }
-
 /* ──────────────────── EMPTY STATE ──────────────────── */
 .empty-state {
   text-align: center;
@@ -623,7 +576,6 @@ tr:hover .edit-icon { opacity: 1; }
 .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
 .empty-state .title { font-size: 16px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
 .empty-state .sub   { font-size: 13px; }
-
 /* ──────────────────── TOAST ──────────────────── */
 .toast-container {
   position: fixed;
@@ -651,7 +603,6 @@ tr:hover .edit-icon { opacity: 1; }
 .toast.error { border-left: 3px solid var(--red);    }
 .toast.info  { border-left: 3px solid var(--accent); }
 @keyframes slideIn { from{transform:translateX(20px);opacity:0} to{transform:translateX(0);opacity:1} }
-
 /* ──────────────────── RESPONSIVE ──────────────────── */
 @media (max-width: 900px) {
   .config-layout { grid-template-columns: 1fr; }
@@ -662,13 +613,12 @@ tr:hover .edit-icon { opacity: 1; }
 </head>
 <body>
 <div class="app-wrapper">
-
 <!-- ══════════ TOPBAR ══════════ -->
 <header class="topbar">
   <div class="logo">
     <div class="logo-icon">🗂️</div>
     <div>
-      <div class="logo-text">Sync-inventario</div>
+      <div class="logo-text">Netsync</div>
       <div class="logo-sub">CMDB Unificado — Wazuh + Nmap</div>
     </div>
   </div>
@@ -690,112 +640,178 @@ tr:hover .edit-icon { opacity: 1; }
     <button class="btn btn-ghost" onclick="logout()" title="Cerrar Sesión" style="padding: 8px 12px; margin-left: 4px;">🚪 Salir</button>
   </div>
 </header>
-
 <!-- ══════════ MAIN ══════════ -->
 <main class="main">
-
   <!-- STAT CARDS -->
   <div class="stats-grid">
     <div class="stat-card">
-      <div class="stat-icon blue">🖥️</div>
+      <div class="stat-icon blue"><i class="fa-solid fa-server"></i></div>
       <div>
         <div class="stat-val" id="statTotal">—</div>
         <div class="stat-label">Total equipos</div>
       </div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon green">✅</div>
+      <div class="stat-icon green"><i class="fa-solid fa-signal"></i></div>
       <div>
         <div class="stat-val" id="statOnline">—</div>
         <div class="stat-label">Online ahora</div>
       </div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon purple">🤖</div>
+      <div class="stat-icon purple"><i class="fa-solid fa-shield-halved"></i></div>
       <div>
         <div class="stat-val" id="statWazuh">—</div>
         <div class="stat-label">Con agente Wazuh</div>
       </div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon cyan">🌐</div>
+      <div class="stat-icon cyan"><i class="fa-solid fa-network-wired"></i></div>
       <div>
         <div class="stat-val" id="statNmap">—</div>
         <div class="stat-label">Solo Nmap (sin agente)</div>
       </div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon yellow">🕒</div>
+      <div class="stat-icon yellow"><i class="fa-solid fa-clock"></i></div>
       <div>
         <div class="stat-val" style="font-size:14px;line-height:1.4" id="statNext">—</div>
         <div class="stat-label">Próxima sincronización</div>
       </div>
     </div>
   </div>
-
   <!-- TABS -->
   <div class="tabs">
-    <button class="tab-btn active" onclick="showTab('tab-inventory', this)">📋 Inventario</button>
-    <button class="tab-btn" onclick="showTab('tab-config', this)">⚙️ Configuración</button>
-    <button class="tab-btn" onclick="showTab('tab-logs', this)">📄 Logs</button>
+    <button class="tab-btn active" onclick="showTab('tab-inventory', this)"><i class="fa-solid fa-list-check" style="margin-right:6px;"></i> Inventario</button>
+    <button class="tab-btn" onclick="showTab('tab-config', this)"><i class="fa-solid fa-sliders" style="margin-right:6px;"></i> Configuración</button>
+    <button class="tab-btn" onclick="showTab('tab-scan', this); loadScanResults();"><i class="fa-solid fa-radar" style="margin-right:6px;"></i> Escaneo</button>
+    <button class="tab-btn" onclick="showTab('tab-dhcp', this); loadDhcpHistory();"><i class="fa-solid fa-fire-flame-curved" style="color:#ef4444;margin-right:6px;"></i> DHCP FortiGate</button>
+    <button class="tab-btn" onclick="showTab('tab-logs', this)"><i class="fa-solid fa-terminal" style="margin-right:6px;"></i> Logs</button>
   </div>
-
   <!-- ════════════ TAB: INVENTORY ════════════ -->
   <div class="tab-panel active" id="tab-inventory">
+    <!-- NETWORKS SUMMARY TABLE (ESTADO POR RED) -->
+    <div id="netCardsContainer" style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px;"></div>
     <div class="table-toolbar">
       <div class="search-box">
-        <span>🔍</span>
-        <input type="text" id="searchInput" placeholder="Buscar por nombre, IP, MAC, responsable..." oninput="filterTable()">
+        <span><i class="fa-solid fa-magnifying-glass"></i></span>
+        <input type="text" id="searchInput" placeholder="Buscar por nombre, IP, MAC, responsable, OS..." oninput="filterTable()">
       </div>
       <div class="filter-pills">
         <button class="pill active" onclick="setFilter('all',this)">Todos</button>
         <button class="pill" onclick="setFilter('wazuh',this)">Wazuh</button>
         <button class="pill" onclick="setFilter('both',this)">Ambos</button>
-        <button class="pill" onclick="setFilter('nmap',this)">Solo Nmap</button>
+        <button class="pill" onclick="setFilter('nmap',this)"><i class="fa-solid fa-triangle-exclamation" style="color:#facc15;margin-right:4px;"></i> Solo Nmap (Sin agente)</button>
         <button class="pill" onclick="setFilter('online',this)">🟢 Online</button>
         <button class="pill" onclick="setFilter('offline',this)">🔴 Offline</button>
+        <span style="border-left:1px solid var(--border-color);height:18px;margin:0 4px;align-self:center;"></span>
+        <span id="netPillsContainer" style="display:inline-flex;gap:6px;flex-wrap:wrap;"></span>
       </div>
     </div>
-
-    <div class="table-wrap">
+    <!-- iTop-style record count bar -->
+    <div id="recordCountBar" style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:var(--bg-card);border:1px solid var(--border-color);border-bottom:none;border-radius:8px 8px 0 0;font-size:13px;color:var(--text-secondary);">
+      <span id="recordCountText" style="font-weight:600;">Total: — objetos</span>
+      <span style="font-size:11px;color:var(--text-muted);"><i class="fa-solid fa-circle-info" style="margin-right:4px;"></i>Haz clic en el nombre del equipo para ver su ficha completa</span>
+    </div>
+    <div class="table-wrap" style="border-radius:0 0 8px 8px;">
       <table id="devTable">
         <thead>
           <tr>
-            <th onclick="sortTable('status')">Estado</th>
+            <th onclick="sortTable('status')" style="width:90px;">Estado</th>
             <th onclick="sortTable('hostname')">Nombre / Alias</th>
-            <th onclick="sortTable('ip')">IP</th>
-            <th onclick="sortTable('mac')">MAC</th>
-            <th onclick="sortTable('source')">Fuente</th>
+            <th onclick="sortTable('ip')" style="width:130px;">Dirección IP</th>
+            <th onclick="sortTable('os_name')">Sistema Operativo</th>
+            <th onclick="sortTable('vendor')">Fabricante</th>
+            <th onclick="sortTable('source')" style="width:130px;">Fuente</th>
             <th onclick="sortTable('owner')">Responsable</th>
-            <th onclick="sortTable('group_name')">Grupo</th>
-            <th>OS / CPU / RAM</th>
-            <th onclick="sortTable('last_seen')">Último visto</th>
-            <th>Acciones</th>
+            <th onclick="sortTable('last_seen')" style="width:140px;">Último visto</th>
+            <th style="width:80px;">Acciones</th>
           </tr>
         </thead>
         <tbody id="devBody">
-          <tr><td colspan="10"><div class="empty-state"><div class="icon">⏳</div><div class="title">Cargando inventario...</div></div></td></tr>
+          <tr><td colspan="9"><div class="empty-state"><div class="icon">⏳</div><div class="title">Cargando inventario...</div></div></td></tr>
         </tbody>
       </table>
     </div>
   </div>
-
   <!-- ════════════ TAB: CONFIG ════════════ -->
   <div class="tab-panel" id="tab-config">
     <div class="config-layout">
       <nav class="config-sidebar">
-        <button class="config-nav-btn active" onclick="showConfig('cfg-wazuh',this)">🤖 Wazuh API</button>
-        <button class="config-nav-btn" onclick="showConfig('cfg-itop',this)">🗄️ iTop API</button>
-        <button class="config-nav-btn" onclick="showConfig('cfg-segments',this)">🌐 Segmentos de Red</button>
-        <button class="config-nav-btn" onclick="showConfig('cfg-schedule',this)">🕒 Programación</button>
-        <button class="config-nav-btn" onclick="showConfig('cfg-security',this)">🔒 Seguridad</button>
+        <button class="config-nav-btn active" onclick="showConfig('cfg-general',this)"><i class="fa-solid fa-earth-americas"></i> General & Zona Horaria</button>
+        <button class="config-nav-btn" onclick="showConfig('cfg-fortigate',this)"><i class="fa-solid fa-fire-flame-curved" style="color:#ef4444;margin-right:6px;"></i> FortiGate API</button>
+        <button class="config-nav-btn" onclick="showConfig('cfg-wazuh',this)"><i class="fa-solid fa-shield-halved"></i> Wazuh API</button>
+        <button class="config-nav-btn" onclick="showConfig('cfg-itop',this)"><i class="fa-solid fa-database" style="margin-right:6px;"></i> iTop API</button>
+        <button class="config-nav-btn" onclick="showConfig('cfg-segments',this)"><i class="fa-solid fa-network-wired"></i> Segmentos de Red</button>
+        <button class="config-nav-btn" onclick="showConfig('cfg-schedule',this)"><i class="fa-solid fa-clock"></i> Programación</button>
+        <button class="config-nav-btn" onclick="showConfig('cfg-security',this)"><i class="fa-solid fa-lock"></i> Seguridad</button>
       </nav>
-
       <div>
-        <!-- WAZUH -->
-        <div class="config-section active" id="cfg-wazuh">
+        <!-- GENERAL -->
+        <div class="config-section active" id="cfg-general">
           <div class="config-card">
-            <div class="config-card-title">🤖 Configuración de Wazuh API</div>
+            <div class="config-card-title"><i class="fa-solid fa-earth-americas" style="color:var(--cyan)"></i> Configuración General del Sistema</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Zona Horaria del Sistema</label>
+                <select class="form-select" id="app_timezone">
+                  <option value="America/Santiago">America/Santiago (Chile - Santiago) [UTC-4 / UTC-3]</option>
+                  <option value="America/Argentina/Buenos_Aires">America/Argentina/Buenos_Aires (Argentina) [UTC-3]</option>
+                  <option value="America/Bogota">America/Bogota (Colombia / Perú) [UTC-5]</option>
+                  <option value="America/Mexico_City">America/Mexico_City (México CDMX) [UTC-6]</option>
+                  <option value="America/Caracas">America/Caracas (Venezuela) [UTC-4]</option>
+                  <option value="America/New_York">America/New_York (EST / EDT) [UTC-5 / UTC-4]</option>
+                  <option value="Europe/Madrid">Europe/Madrid (España - Madrid) [UTC+1 / UTC+2]</option>
+                  <option value="UTC">UTC (Tiempo Universal Coordinado)</option>
+                </select>
+                <div class="form-hint">Afecta a todo el sistema: registros de logs, marcas de tiempo en inventario, ejecuciones programadas e interfaz de usuario.</div>
+              </div>
+              <button class="btn btn-primary" style="align-self:start" onclick="saveSettings()"><i class="fa-solid fa-floppy-disk" style="margin-right:4px;"></i> Guardar Configuración General</button>
+            </div>
+          </div>
+        </div>
+        <!-- FORTIGATE -->
+        <div class="config-section" id="cfg-fortigate">
+          <div class="config-card">
+            <div class="config-card-title"><i class="fa-solid fa-fire-flame-curved" style="color:#ef4444;margin-right:6px;"></i> Configuración de FortiGate REST API (DHCP Leases)</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">
+                  <input type="checkbox" id="fortigate_enabled" style="margin-right:6px">
+                  Habilitar enriquecimiento automático con FortiGate DHCP
+                </label>
+                <div class="form-hint">Extrae concesiones DHCP para asociar MAC física y Hostname a equipos descubiertos por Nmap.</div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">URL del FortiGate (IP / Puerto Admin)</label>
+                <input type="text" class="form-input" id="fortigate_url" placeholder="https://10.255.255.10:443">
+                <div class="form-hint">Dirección IP y puerto HTTPS de gestión del FortiGate</div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">API Access Token</label>
+                  <input type="password" class="form-input" id="fortigate_token" placeholder="gQGNfQdy93Htgf8HpH1cQxn8myNm36">
+                  <div class="form-hint">REST API Token generado para el usuario admin</div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">VDOM</label>
+                  <input type="text" class="form-input" id="fortigate_vdom" placeholder="root">
+                  <div class="form-hint">Nombre del VDOM (por defecto 'root')</div>
+                </div>
+              </div>
+              <div id="fortigateTestResult" class="test-result"></div>
+              <div style="display:flex;gap:10px">
+                <button class="btn btn-ghost" onclick="testFortiGate()"><i class="fa-solid fa-plug" style="margin-right:4px;"></i> Probar Conexión</button>
+                <button class="btn btn-primary" onclick="saveSettings()"><i class="fa-solid fa-floppy-disk" style="margin-right:4px;"></i> Guardar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- WAZUH -->
+
+        <div class="config-section" id="cfg-wazuh">
+          <div class="config-card">
+            <div class="config-card-title"><i class="fa-solid fa-shield-halved"></i> Configuración de Wazuh API</div>
             <div class="form-grid">
               <div class="form-group">
                 <label class="form-label">URL del Wazuh Manager</label>
@@ -820,17 +836,16 @@ tr:hover .edit-icon { opacity: 1; }
               </div>
               <div id="wazuhTestResult" class="test-result"></div>
               <div style="display:flex;gap:10px">
-                <button class="btn btn-ghost" onclick="testWazuh()">🔌 Probar Conexión</button>
-                <button class="btn btn-primary" onclick="saveSettings()">💾 Guardar</button>
+                <button class="btn btn-ghost" onclick="testWazuh()"><i class="fa-solid fa-plug" style="margin-right:4px;"></i> Probar Conexión</button>
+                <button class="btn btn-primary" onclick="saveSettings()"><i class="fa-solid fa-floppy-disk" style="margin-right:4px;"></i> Guardar</button>
               </div>
             </div>
           </div>
         </div>
-
         <!-- ITOP -->
         <div class="config-section" id="cfg-itop">
           <div class="config-card">
-            <div class="config-card-title">🗄️ Configuración de iTop API</div>
+            <div class="config-card-title"><i class="fa-solid fa-database" style="margin-right:6px;"></i> Configuración de iTop API</div>
             <div class="form-grid">
               <div class="form-group">
                 <label class="form-label">URL REST de iTop</label>
@@ -863,17 +878,16 @@ tr:hover .edit-icon { opacity: 1; }
               </div>
               <div id="itopTestResult" class="test-result"></div>
               <div style="display:flex;gap:10px">
-                <button class="btn btn-ghost" onclick="testItop()">🔌 Probar Conexión</button>
-                <button class="btn btn-primary" onclick="saveSettings()">💾 Guardar</button>
+                <button class="btn btn-ghost" onclick="testItop()"><i class="fa-solid fa-plug" style="margin-right:4px;"></i> Probar Conexión</button>
+                <button class="btn btn-primary" onclick="saveSettings()"><i class="fa-solid fa-floppy-disk" style="margin-right:4px;"></i> Guardar</button>
               </div>
             </div>
           </div>
         </div>
-
         <!-- SEGMENTS -->
         <div class="config-section" id="cfg-segments">
           <div class="config-card">
-            <div class="config-card-title">🌐 Segmentos de Red para Nmap</div>
+            <div class="config-card-title"><i class="fa-solid fa-network-wired"></i> Segmentos de Red para Nmap</div>
             <div class="form-hint" style="margin-bottom:16px;color:var(--text-secondary)">
               Define las subredes que se escanearán con Nmap para descubrir equipos sin agente Wazuh.
               Formato CIDR, ej: <code style="color:var(--cyan)">192.168.1.0/24</code>
@@ -886,11 +900,10 @@ tr:hover .edit-icon { opacity: 1; }
             </div>
           </div>
         </div>
-
         <!-- SCHEDULE -->
         <div class="config-section" id="cfg-schedule">
           <div class="config-card">
-            <div class="config-card-title">🕒 Programación de Sincronización</div>
+            <div class="config-card-title"><i class="fa-solid fa-clock"></i> Programación de Sincronización</div>
             <div class="form-grid">
               <div class="form-group">
                 <label class="form-label">Tipo de programación</label>
@@ -911,11 +924,10 @@ tr:hover .edit-icon { opacity: 1; }
                 <span style="color:var(--text-muted)">Próxima sincronización:</span>
                 <strong id="nextSyncLabel" style="color:var(--accent);margin-left:8px">—</strong>
               </div>
-              <button class="btn btn-primary" style="align-self:start" onclick="saveSettings()">💾 Guardar programación</button>
+              <button class="btn btn-primary" style="align-self:start" onclick="saveSettings()"><i class="fa-solid fa-floppy-disk" style="margin-right:4px;"></i> Guardar programación</button>
             </div>
           </div>
         </div>
-
         <!-- SECURITY -->
         <div class="config-section" id="cfg-security">
           <div class="config-card">
@@ -930,16 +942,14 @@ tr:hover .edit-icon { opacity: 1; }
               </div>
             </div>
             <div style="margin-top:20px; margin-bottom: 30px;">
-              <button class="btn btn-primary" onclick="saveSecuritySettings()">💾 Guardar Contraseña</button>
+              <button class="btn btn-primary" onclick="saveSecuritySettings()"><i class="fa-solid fa-floppy-disk" style="margin-right:4px;"></i> Guardar Contraseña</button>
             </div>
-
             <!-- Block only visible to admins -->
             <div id="adminUserManagementBlock" style="display:none; border-top: 1px solid var(--border); padding-top: 24px; margin-top: 24px;">
               <div class="config-card-title">👥 Gestión de Usuarios del Sistema</div>
               <div class="form-hint" style="margin-bottom:16px;color:var(--text-secondary)">
                 Crea y elimina cuentas de usuario para acceder al panel.
               </div>
-              
               <!-- Users Table -->
               <table class="devices-table" style="margin-bottom:20px; width:100%">
                 <thead>
@@ -953,7 +963,6 @@ tr:hover .edit-icon { opacity: 1; }
                   <!-- JS populated -->
                 </tbody>
               </table>
-
               <!-- Add User Form -->
               <div style="background:var(--bg-input); padding:16px; border:1px solid var(--border); border-radius:8px;">
                 <h4 style="margin-bottom:12px; font-size:13px; font-weight:600;">➕ Agregar Nuevo Usuario</h4>
@@ -973,32 +982,96 @@ tr:hover .edit-icon { opacity: 1; }
       </div>
     </div>
   </div>
-
   <!-- ════════════ TAB: LOGS ════════════ -->
   <div class="tab-panel" id="tab-logs">
     <div class="log-toolbar">
       <button class="pill active" onclick="setLogFilter('ALL',this)">Todos</button>
       <button class="pill" onclick="setLogFilter('INFO',this)">INFO</button>
-      <button class="pill" onclick="setLogFilter('WARN',this)">⚠️ WARN</button>
-      <button class="pill" onclick="setLogFilter('ERROR',this)">🔴 ERROR</button>
-      <button class="btn btn-ghost btn-sm" onclick="clearLogs()">🗑️ Limpiar vista</button>
-      <button class="btn btn-ghost btn-sm" id="clearDbLogsBtn" onclick="clearDbLogs()" style="color:#ef4444; border-color:rgba(239,68,68,0.2); display:none; margin-left:4px;">🗑️ Borrar Historial de Logs</button>
+      <button class="pill" onclick="setLogFilter('WARN',this)"><i class="fa-solid fa-triangle-exclamation"></i> WARN</button>
+      <button class="pill" onclick="setLogFilter('ERROR',this)"><i class="fa-solid fa-circle-xmark"></i> ERROR</button>
+      <button class="btn btn-ghost btn-sm" onclick="clearLogs()"><i class="fa-solid fa-trash"></i> Limpiar vista</button>
+      <button class="btn btn-ghost btn-sm" id="clearDbLogsBtn" onclick="clearDbLogs()" style="color:#ef4444; border-color:rgba(239,68,68,0.2); display:none; margin-left:4px;"><i class="fa-solid fa-trash"></i> Borrar Historial de Logs</button>
       <label style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary)">
         <input type="checkbox" id="autoScroll" checked> Auto-scroll
       </label>
-      <button class="btn btn-ghost btn-sm" onclick="loadLogs()">🔄 Actualizar</button>
+      <button class="btn btn-ghost btn-sm" onclick="loadLogs()"><i class="fa-solid fa-rotate"></i> Actualizar</button>
     </div>
     <div class="log-console" id="logConsole"></div>
   </div>
 
+  <!-- ════════════ TAB: DHCP FORTIGATE ════════════ -->
+  <div class="tab-panel" id="tab-dhcp">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <h2 style="font-size:18px;font-weight:700;color:var(--text-main);"><i class="fa-solid fa-fire-flame-curved" style="color:#ef4444;margin-right:8px;"></i> Historial DHCP — FortiGate</h2>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">Todos los equipos que alguna vez solicitaron IP al DHCP de FortiGate. Los registros nunca se eliminan; equipos que ya no aparecen quedan marcados como <strong>Expirado</strong>.</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" onclick="loadDhcpHistory()"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+        <button class="btn btn-primary btn-sm" onclick="exportDhcpCsv()" title="Descargar como CSV para abrir en Excel"><i class="fa-solid fa-file-excel" style="margin-right:4px;"></i> Exportar a Excel (.csv)</button>
+      </div>
+    </div>
+    <!-- Toolbar -->
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+      <div class="search-box" style="flex:1;min-width:200px;">
+        <span><i class="fa-solid fa-magnifying-glass"></i></span>
+        <input type="text" id="dhcpSearchInput" placeholder="Buscar por IP, MAC, Hostname, Interfaz..." oninput="filterDhcpTable()">
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span style="font-size:12px;color:var(--text-secondary);white-space:nowrap;">Estado:</span>
+        <button class="pill active" id="dhcpStatusAll"   onclick="dhcpSetStatus('ALL',this)">Todos</button>
+        <button class="pill" id="dhcpStatusActive"  onclick="dhcpSetStatus('active',this)">🟢 Activos</button>
+        <button class="pill" id="dhcpStatusExpired" onclick="dhcpSetStatus('expired',this)">🔴 Expirados</button>
+      </div>
+    </div>
+    <!-- Record count bar -->
+    <div id="dhcpCountBar" style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:var(--bg-card);border:1px solid var(--border-color);border-bottom:none;border-radius:8px 8px 0 0;font-size:13px;color:var(--text-secondary);">
+      <span id="dhcpCountText" style="font-weight:600;">Total: — registros</span>
+      <span style="font-size:11px;color:var(--text-muted);"><i class="fa-solid fa-circle-info" style="margin-right:4px;"></i>El historial persiste entre sincronizaciones. Expirado = ya no aparece en el DHCP actual.</span>
+    </div>
+    <div class="table-wrap" style="border-radius:0 0 8px 8px;">
+      <table id="dhcpTable">
+        <thead>
+          <tr>
+            <th onclick="sortDhcp('status')" style="width:90px;cursor:pointer;">Estado</th>
+            <th onclick="sortDhcp('ip')" style="width:130px;cursor:pointer;">Dirección IP</th>
+            <th onclick="sortDhcp('mac')" style="width:150px;cursor:pointer;">MAC Address</th>
+            <th onclick="sortDhcp('hostname')" style="cursor:pointer;">Hostname</th>
+            <th onclick="sortDhcp('owner')" style="cursor:pointer;">Responsable</th>
+            <th onclick="sortDhcp('reserved')" style="width:110px;cursor:pointer;">Tipo Lease</th>
+            <th onclick="sortDhcp('interface')" style="width:110px;cursor:pointer;">Interfaz</th>
+            <th onclick="sortDhcp('vci')" style="cursor:pointer;">VCI / Tipo</th>
+            <th onclick="sortDhcp('expire_time')" style="width:140px;cursor:pointer;">Vencimiento</th>
+            <th onclick="sortDhcp('first_seen')" style="width:140px;cursor:pointer;">Primera Vez</th>
+            <th onclick="sortDhcp('last_seen')" style="width:140px;cursor:pointer;">Último Visto</th>
+          </tr>
+        </thead>
+        <tbody id="dhcpBody">
+          <tr><td colspan="11" style="text-align:center;padding:40px;color:var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <div class="tab-panel" id="tab-scan">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <h2 style="font-size:18px;font-weight:700;color:var(--text-main);"><i class="fa-solid fa-radar" style="color:var(--accent);margin-right:8px;"></i> Resultados de Escaneo por Segmento</h2>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">Historial de los últimos escaneos nmap por cada subred definida. Puedes re-escanear un segmento individualmente.</p>
+      </div>
+      <button class="btn btn-primary" onclick="loadScanResults()"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+    </div>
+    <div id="scanResultsContainer" style="display:flex;flex-direction:column;gap:16px;"></div>
+  </div>
+
 </main>
 </div>
-
 <!-- ══════════ EDIT MODAL ══════════ -->
 <div class="modal-overlay" id="editModal">
   <div class="modal">
     <div class="modal-title">
-      ✏️ Editar Dispositivo
+      <i class="fa-solid fa-pen-to-square" style="margin-right:4px;"></i> Editar Dispositivo
       <span class="modal-sub" id="editModalMac"></span>
     </div>
     <input type="hidden" id="editMac">
@@ -1022,11 +1095,10 @@ tr:hover .edit-icon { opacity: 1; }
     </div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
-      <button class="btn btn-primary" onclick="saveDevice()">💾 Guardar</button>
+      <button class="btn btn-primary" onclick="saveDevice()"><i class="fa-solid fa-floppy-disk" style="margin-right:4px;"></i> Guardar</button>
     </div>
   </div>
 </div>
-
 <!-- ══════════ AVAILABILITY HISTORY MODAL ══════════ -->
 <div class="modal-overlay" id="historyModal">
   <div class="modal" style="max-width: 650px;">
@@ -1037,7 +1109,6 @@ tr:hover .edit-icon { opacity: 1; }
       </div>
       <button onclick="closeHistoryModal()" style="background:none; border:none; color:var(--text-secondary); font-size:24px; cursor:pointer; line-height:1;">&times;</button>
     </div>
-    
     <!-- metrics -->
     <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-input); padding:16px; border-radius:8px; border:1px solid var(--border); margin-bottom:16px;">
       <div>
@@ -1049,7 +1120,6 @@ tr:hover .edit-icon { opacity: 1; }
         <div style="font-size:16px; font-weight:600; margin-top:4px;" id="historyLastStatus">Desconocido</div>
       </div>
     </div>
-
     <!-- line/step chart canvas -->
     <div style="display:flex; flex-direction:column; gap:8px;">
       <label style="font-weight:600; font-size:13px; color:var(--text-primary);">Comportamiento Histórico (Últimos 20 escaneos)</label>
@@ -1063,9 +1133,38 @@ tr:hover .edit-icon { opacity: 1; }
   </div>
 </div>
 
+<!-- ══════════ DEVICE DETAIL MODAL ══════════ -->
+<div class="modal-overlay" id="deviceDetailModal">
+  <div class="modal" style="max-width:780px;width:95%;padding:0;overflow:hidden;">
+    <!-- Header -->
+    <div id="devDetailHeader" style="background:linear-gradient(135deg,#1e293b 0%,#0f172a 100%);padding:24px 28px 20px;border-bottom:1px solid var(--border-color);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div style="display:flex;gap:16px;align-items:center;">
+          <div id="devDetailIcon" style="width:52px;height:52px;border-radius:12px;background:rgba(99,102,241,0.2);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;"><i class="fa-solid fa-server" style="color:#818cf8;"></i></div>
+          <div>
+            <h2 id="devDetailName" style="margin:0;font-size:20px;font-weight:700;color:#f1f5f9;">Cargando...</h2>
+            <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+              <span id="devDetailStatus"></span>
+              <span id="devDetailSource"></span>
+            </div>
+          </div>
+        </div>
+        <button onclick="closeDeviceDetail()" style="background:none;border:none;color:#94a3b8;font-size:26px;cursor:pointer;line-height:1;padding:0;">&times;</button>
+      </div>
+    </div>
+    <!-- Body -->
+    <div style="padding:24px 28px;overflow-y:auto;max-height:65vh;">
+      <div id="devDetailBody"></div>
+    </div>
+    <div style="padding:16px 28px;border-top:1px solid var(--border-color);display:flex;justify-content:flex-end;gap:8px;">
+      <button id="devDetailItopBtn" class="btn btn-ghost" style="display:none;" onclick="window.open(document.getElementById('devDetailItopBtn').dataset.url,'_blank')"><i class="fa-solid fa-arrow-up-right-from-square" style="margin-right:6px;"></i>Ver en iTop</button>
+      <button class="btn btn-ghost" onclick="closeDeviceDetail()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
 <!-- ══════════ TOAST CONTAINER ══════════ -->
 <div class="toast-container" id="toastContainer"></div>
-
 <script>
 // ══════════════════════════════════════════════════════
 //  STATE
@@ -1077,12 +1176,10 @@ let sortCol       = 'status';
 let sortDir       = 1;
 let statsInterval = null;
 let logInterval   = null;
-
 // ══════════════════════════════════════════════════════
 //  INIT
 // ══════════════════════════════════════════════════════
 let currentUser = null;
-
 // ══════════════════════════════════════════════════════
 //  INIT
 // ══════════════════════════════════════════════════════
@@ -1100,7 +1197,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!user) return;
       currentUser = user;
       applyUserPermissions();
-      
       loadSettings();
       loadDevices();
       loadSegments();
@@ -1118,7 +1214,6 @@ document.addEventListener('DOMContentLoaded', () => {
       refreshStats();
     });
 });
-
 // ══════════════════════════════════════════════════════
 //  TABS
 // ══════════════════════════════════════════════════════
@@ -1140,14 +1235,12 @@ function showTab(id, btn) {
   }
   if (id === 'tab-logs') loadLogs();
 }
-
 function showConfig(id, btn) {
   document.querySelectorAll('.config-section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.config-nav-btn').forEach(b => b.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   btn.classList.add('active');
 }
-
 // ══════════════════════════════════════════════════════
 //  STATS
 // ══════════════════════════════════════════════════════
@@ -1159,21 +1252,17 @@ async function refreshStats() {
       return;
     }
     const s = await r.json();
-    
     if (s.server_time) {
       startServerClock(s.server_time);
     }
-    
     document.getElementById('statTotal').textContent  = s.total;
     document.getElementById('statOnline').textContent = s.online;
     document.getElementById('statWazuh').textContent  = s.wazuh;
     document.getElementById('statNmap').textContent   = s.nmap_only;
-
     const dot    = document.getElementById('globalDot');
     const status = document.getElementById('globalStatus');
     const next   = document.getElementById('nextSyncLabel');
     const nxtLbl = document.getElementById('statNext');
-
     if (s.sync_in_progress) {
       dot.className   = 'status-dot running';
       status.textContent = 'Sincronizando...';
@@ -1187,15 +1276,12 @@ async function refreshStats() {
       dot.className   = 'status-dot';
       status.textContent = 'En espera';
     }
-
     const nxtTime = s.next_sync_time ? s.next_sync_time : '—';
     if (next)   next.textContent   = nxtTime;
     if (nxtLbl) nxtLbl.textContent = nxtTime.split(' ')[1] || nxtTime;
-
     const btn = document.getElementById('syncNowBtn');
     const stopBtn = document.getElementById('syncStopBtn');
     btn.disabled = s.sync_in_progress;
-    
     if (currentUser && currentUser.role === 'admin') {
       if (s.sync_in_progress) {
         btn.textContent = '⏳ Sincronizando...';
@@ -1212,13 +1298,11 @@ async function refreshStats() {
       btn.style.display = 'none';
       if (stopBtn) stopBtn.style.display = 'none';
     }
-    
     if (!s.sync_in_progress) {
       loadDevices();
     }
   } catch(_) {}
 }
-
 // ══════════════════════════════════════════════════════
 //  SYNC
 // ══════════════════════════════════════════════════════
@@ -1229,7 +1313,7 @@ async function syncNow() {
   try {
     const res = await fetch('/api/sync/now', { method: 'POST' }).then(r => r.json());
     if (res.success) {
-      toast('✅ Sincronización iniciada. Revisa los logs.', 'ok');
+      toast('<i class="fa-solid fa-circle-check"></i> Sincronización iniciada. Revisa los logs.', 'ok');
       showTab('tab-logs');
     } else {
       toast('⚠️ ' + (res.message || res.error || 'Error al iniciar sync'), 'error');
@@ -1239,7 +1323,6 @@ async function syncNow() {
   }
   setTimeout(refreshStats, 1500);
 }
-
 // ══════════════════════════════════════════════════════
 //  DEVICES
 // ══════════════════════════════════════════════════════
@@ -1251,33 +1334,152 @@ async function loadDevices() {
       return;
     }
     allDevices = await r.json();
+    renderNetworkSummary();
     renderDevices();
   } catch(_) {}
 }
-
 function setFilter(f, btn) {
   currentFilter = f;
   document.querySelectorAll('.filter-pills .pill').forEach(p => p.classList.remove('active'));
-  btn.classList.add('active');
+  if (btn && btn.classList) btn.classList.add('active');
+  renderNetworkSummary();
   renderDevices();
 }
-
 function filterTable() {
   renderDevices();
 }
-
 function sortTable(col) {
   if (sortCol === col) sortDir *= -1;
   else { sortCol = col; sortDir = 1; }
   document.querySelectorAll('th').forEach(t => t.classList.remove('sorted'));
   renderDevices();
 }
+function def_ipInCidr(ip, cidr) {
+  if (!ip || !cidr) return false;
+  try {
+    const parts = cidr.split('/');
+    const net = parts[0];
+    const mask = parts[1];
+    if (!mask) return ip === net;
+    const ipNum = ip.split('.').reduce((acc, oct) => ((acc << 8) + parseInt(oct, 10)) >>> 0, 0);
+    const netNum = net.split('.').reduce((acc, oct) => ((acc << 8) + parseInt(oct, 10)) >>> 0, 0);
+    const maskBits = parseInt(mask, 10);
+    const maskNum = maskBits === 0 ? 0 : (~0 << (32 - maskBits)) >>> 0;
+    return (ipNum & maskNum) === (netNum & maskNum);
+  } catch(_) { return false; }
+}
+let cachedSegments = [];
+async function renderNetworkSummary() {
+  try {
+    if (!cachedSegments.length) {
+      cachedSegments = await fetch('/api/segments').then(r => r.json());
+    }
+    const container = document.getElementById('netCardsContainer');
+    const pillsContainer = document.getElementById('netPillsContainer');
+    if (!container) return;
 
+    let rowsHtml = '';
+    let pillsHtml = '';
+
+    cachedSegments.forEach(seg => {
+      if (!seg.enabled) return;
+      const devInSeg = allDevices.filter(d => def_ipInCidr(d.ip, seg.network));
+      const totalCount  = devInSeg.length;
+      const onlineCount = devInSeg.filter(d => d.status === 'online').length;
+      const offlineCount = totalCount - onlineCount;
+      const wazuhCount  = devInSeg.filter(d => d.source === 'wazuh' || d.source === 'both').length;
+      const nmapCount   = devInSeg.filter(d => d.source === 'nmap').length;
+      const isAct       = currentFilter === 'net:' + seg.network;
+
+      // Calcular porcentajes para la barra apilada
+      const pctOnline = totalCount > 0 ? (onlineCount / totalCount) * 100 : 0;
+      const pctWazuh  = totalCount > 0 ? (wazuhCount / totalCount) * 100 : 0;
+      const pctNmap   = totalCount > 0 ? (nmapCount / totalCount) * 100 : 0;
+      const pctOff    = totalCount > 0 ? (offlineCount / totalCount) * 100 : 0;
+
+      // Dot de estado general del segmento
+      let statusDot = '🟢';
+      if (onlineCount === 0 && totalCount > 0) statusDot = '🔴';
+      else if (nmapCount > wazuhCount) statusDot = '🟡';
+
+      // Iconos representativos según el nombre del segmento
+      let netIcon = 'fa-network-wired';
+      const sNameLow = seg.name.toLowerCase();
+      if (sNameLow.includes('wifi')) netIcon = 'fa-wifi';
+      else if (sNameLow.includes('servidor')) netIcon = 'fa-server';
+      else if (sNameLow.includes('local')) netIcon = 'fa-sitemap';
+      else if (sNameLow.includes('mexico')) netIcon = 'fa-globe';
+      else if (sNameLow.includes('dev')) netIcon = 'fa-code';
+      else if (sNameLow.includes('stack')) netIcon = 'fa-cloud';
+      else if (sNameLow.includes('radius')) netIcon = 'fa-lock';
+
+      rowsHtml += `<tr style="cursor:pointer;background:${isAct ? 'rgba(99,102,241,0.15)' : 'transparent'};border-bottom:1px solid rgba(255,255,255,0.05);" onclick="setFilter('net:${seg.network}', this)">
+        <td style="padding:10px 12px;font-weight:600;color:var(--text-main);display:flex;align-items:center;gap:10px;">
+          <i class="fa-solid ${netIcon}" style="color:#6366f1;width:16px;text-align:center;"></i>
+          <span>${esc(seg.name)}</span>
+        </td>
+        <td style="padding:10px 12px;font-weight:700;color:var(--text-main);text-align:center;">${totalCount}</td>
+        <td style="padding:10px 12px;">
+          <div style="display:flex;height:24px;border-radius:4px;overflow:hidden;background:#1e293b;font-size:11px;font-weight:700;color:#ffffff;text-align:center;line-height:24px;">
+            ${onlineCount > 0 ? `<div style="width:${pctOnline}%;background:#22c55e;" title="Online: ${onlineCount}">${onlineCount}</div>` : ''}
+            ${wazuhCount > 0 ? `<div style="width:${pctWazuh}%;background:#eab308;" title="Con agente Wazuh: ${wazuhCount}">${wazuhCount}</div>` : ''}
+            ${nmapCount > 0 ? `<div style="width:${pctNmap}%;background:#3b82f6;" title="Solo Nmap: ${nmapCount}">${nmapCount}</div>` : ''}
+            ${offlineCount > 0 ? `<div style="width:${pctOff}%;background:#ef4444;" title="Offline: ${offlineCount}">${offlineCount}</div>` : ''}
+          </div>
+        </td>
+        <td style="padding:10px 12px;text-align:center;font-size:14px;">${statusDot}</td>
+      </tr>`;
+
+      pillsHtml += `<button class="pill ${isAct ? "active" : ""}" onclick="setFilter('net:${seg.network}', this)"><i class="fa-solid fa-network-wired"></i> ${esc(seg.name)} (${totalCount})</button>`;
+    });
+
+    container.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div style="font-weight:700;font-size:13px;letter-spacing:0.5px;color:var(--text-main);display:flex;align-items:center;gap:6px;">
+          ESTADO POR RED <i class="fa-solid fa-circle-info" style="color:var(--text-muted);font-size:11px;"></i>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;font-size:12px;color:var(--text-secondary);">
+          <span><span style="color:#22c55e;">●</span> Online</span>
+          <span><span style="color:#eab308;">●</span> Con agente Wazuh</span>
+          <span><span style="color:#3b82f6;">●</span> Solo Nmap (sin agente)</span>
+          <span><span style="color:#ef4444;">●</span> Offline</span>
+        </div>
+      </div>
+
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr style="color:var(--text-muted);font-size:11px;font-weight:700;letter-spacing:0.5px;border-bottom:1px solid var(--border);">
+            <th style="text-align:left;padding:8px 12px;width:200px;">RED</th>
+            <th style="text-align:center;padding:8px 12px;width:80px;">TOTAL</th>
+            <th style="text-align:center;padding:8px 12px;">
+              DISTRIBUCIÓN POR ESTADO
+              <div style="display:flex;justify-content:center;gap:16px;font-size:10px;font-weight:normal;margin-top:2px;">
+                <span style="color:#22c55e;">● Online</span>
+                <span style="color:#eab308;">● Con agente Wazuh</span>
+                <span style="color:#3b82f6;">● Solo Nmap</span>
+                <span style="color:#ef4444;">● Offline</span>
+              </div>
+            </th>
+            <th style="text-align:center;padding:8px 12px;width:80px;">ESTADO</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+        </tbody>
+      </table>
+    `;
+
+    if (pillsContainer) pillsContainer.innerHTML = pillsHtml;
+  } catch(e) { console.error('Network summary error:', e); }
+}
 function renderDevices() {
   const q    = (document.getElementById('searchInput').value || '').toLowerCase();
   const body = document.getElementById('devBody');
-
   let data = allDevices.filter(d => {
+    if (currentFilter.startsWith('net:')) {
+      const targetNet = currentFilter.substring(4);
+      return def_ipInCidr(d.ip, targetNet);
+    }
     if (currentFilter === 'online')  return d.status === 'online';
     if (currentFilter === 'offline') return d.status === 'offline';
     if (currentFilter === 'wazuh')   return d.source === 'wazuh';
@@ -1285,7 +1487,6 @@ function renderDevices() {
     if (currentFilter === 'nmap')    return d.source === 'nmap';
     return true;
   });
-
   if (q) {
     data = data.filter(d =>
       (d.hostname||'').toLowerCase().includes(q) ||
@@ -1297,93 +1498,78 @@ function renderDevices() {
       (d.vendor||'').toLowerCase().includes(q)
     );
   }
-
   data.sort((a,b) => {
     const va = (a[sortCol]||'').toString().toLowerCase();
     const vb = (b[sortCol]||'').toString().toLowerCase();
     return va < vb ? -sortDir : va > vb ? sortDir : 0;
   });
-
   if (!data.length) {
     body.innerHTML = `<tr><td colspan="10">
       <div class="empty-state">
-        <div class="icon">🔍</div>
+        <div class="icon"><i class="fa-solid fa-magnifying-glass"></i></div>
         <div class="title">Sin resultados</div>
         <div class="sub">Intenta cambiar los filtros o ejecuta una sincronización.</div>
       </div></td></tr>`;
     return;
   }
-
   body.innerHTML = data.map(d => {
     const sourceBadge = {
-      wazuh: '<span class="badge badge-wazuh">🤖 Wazuh</span>',
-      both:  '<span class="badge badge-both">🔀 Ambos</span>',
-      nmap:  '<span class="badge badge-nmap">🌐 Nmap</span>',
+      wazuh: '<span class="badge badge-wazuh" title="Monitoreado con agente Wazuh"><i class="fa-solid fa-shield-halved"></i> Wazuh</span>',
+      both:  '<span class="badge badge-both" title="Monitoreado con Wazuh y detectado por Nmap"><i class="fa-solid fa-layer-group"></i> Ambos</span>',
+      nmap:  '<span class="badge badge-nmap" style="background:rgba(234,179,8,0.18);color:#facc15;border:1px solid rgba(234,179,8,0.3);" title="Detectado por Nmap / Cobertura de agente pendiente"><i class="fa-solid fa-triangle-exclamation"></i> Sin agente</span>',
     }[d.source] || '';
-
     const statusBadge = {
       online:  '<span class="badge badge-online"><span class="dot"></span> Online</span>',
       offline: '<span class="badge badge-offline"><span class="dot"></span> Offline</span>',
     }[d.status] || '<span class="badge badge-unknown">Desconocido</span>';
-
     const displayName = d.alias || d.hostname || `device-${(d.ip||'').replace(/\./g,'-')}`;
     const hostname    = d.hostname && d.alias ? `<div style="font-size:11px;color:var(--text-muted)">${esc(d.hostname)}</div>` : '';
-
-    const osInfo  = d.os_name  ? `<div style="font-size:11px;color:var(--text-muted)">${esc(d.os_name)}</div>`  : '';
-    const cpuInfo = d.cpu_info ? `<div style="font-size:11px;color:var(--text-muted)">${esc(d.cpu_info)}</div>` : '';
-    const ramInfo = d.ram_mb   ? `<div style="font-size:11px;color:var(--text-muted)">RAM: ${d.ram_mb} GB</div>` : '';
-    const hwInfo  = osInfo + cpuInfo + ramInfo || '<span style="color:var(--text-muted);font-size:11px">—</span>';
-
-    const mac = esc(d.mac||'');
-    const ip  = esc(d.ip||'—');
-
+    const mac  = esc(d.mac||'');
+    const ip   = esc(d.ip||'—');
+    const osDisplay  = d.os_name  ? esc(d.os_name)  : '<span style="color:var(--text-muted);font-size:12px;">—</span>';
+    const vendorDisplay = d.vendor && !d.vendor.startsWith('(Sin') ? esc(d.vendor) : '<span style="color:var(--text-muted);font-size:12px;">—</span>';
     const owner = d.owner
       ? `<span class="editable-val">${esc(d.owner)}</span>`
-      : `<span class="editable-val empty">Sin responsable</span>`;
-    const group = d.group_name
-      ? `<span class="editable-val">${esc(d.group_name)}</span>`
       : `<span class="editable-val empty">—</span>`;
-
-    const itopLink = d.itop_ci_id
-      ? `<a href="http://localhost:8080/pages/UI.php?operation=details&class=Server&id=${d.itop_ci_id}"
-             target="_blank" class="btn btn-ghost btn-xs" title="Ver en iTop">🔗</a>`
+    const itopBadge = d.itop_ci_id
+      ? `<span style="font-size:10px;background:rgba(99,102,241,0.12);color:#818cf8;border-radius:4px;padding:2px 6px;" title="CI ID: ${d.itop_ci_id}"><i class="fa-solid fa-database"></i> #${d.itop_ci_id}</span>`
       : '';
-
-    return `<tr>
-      <td>${statusBadge}</td>
+    return `<tr style="cursor:pointer;" onclick="openDeviceDetail('${mac.replace(/'/g, "\\'")}')">
+      <td onclick="event.stopPropagation()">${statusBadge}</td>
       <td>
-        <div class="bold">${esc(displayName)}</div>
-        ${hostname}
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <span class="bold" style="color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px;" onclick="openDeviceDetail('${mac.replace(/'/g, "\\'")}')">  ${esc(displayName)}</span>
+          ${hostname}
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;">${itopBadge}</div>
+        </div>
       </td>
-      <td class="mono">${ip}</td>
-      <td class="mono" style="font-size:11px">${mac}</td>
-      <td>${sourceBadge}</td>
-      <td>
+      <td class="mono" style="font-size:12px;">${ip}</td>
+      <td style="font-size:12px;">${osDisplay}</td>
+      <td style="font-size:12px;">${vendorDisplay}</td>
+      <td onclick="event.stopPropagation()">${sourceBadge}</td>
+      <td onclick="event.stopPropagation()">
         ${currentUser && currentUser.role === 'admin' ? `
           <div class="editable-cell">
             ${owner}
-            <span class="edit-icon" onclick="openEdit('${mac}')">✏️</span>
+            <span class="edit-icon" onclick="openEdit('${mac}')"><i class="fa-solid fa-pen-to-square"></i></span>
           </div>
         ` : owner}
       </td>
-      <td>${group}</td>
-      <td>${hwInfo}</td>
-      <td style="font-size:11px;color:var(--text-muted)">${esc(d.last_seen||'—')}</td>
-      <td>
-        <div style="display:flex;gap:4px">
-          ${currentUser && currentUser.role === 'admin' ? `<button class="btn btn-ghost btn-xs" onclick="openEdit('${mac}')">✏️ Editar</button>` : ''}
-          <button class="btn btn-ghost btn-xs" onclick="openHistory('${mac}')" title="Historial de Disponibilidad">📊 Historial</button>
-          ${itopLink}
+      <td style="font-size:11px;color:var(--text-muted);">${esc(d.last_seen||'—')}</td>
+      <td onclick="event.stopPropagation()">
+        <div style="display:flex;gap:4px;">
+          ${currentUser && currentUser.role === 'admin' ? `<button class="btn btn-ghost btn-xs" onclick="openEdit('${mac}')" title="Editar"><i class="fa-solid fa-pen-to-square"></i></button>` : ''}
+          <button class="btn btn-ghost btn-xs" onclick="openHistory('${mac}')" title="Historial"><i class="fa-solid fa-chart-line"></i></button>
         </div>
       </td>
     </tr>`;
   }).join('');
+  // Update record count
+  document.getElementById('recordCountText').textContent = `Total: ${data.length} objeto${data.length!==1?'s':''}`;
 }
-
 function esc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
-
 // ══════════════════════════════════════════════════════
 //  EDIT MODAL
 // ══════════════════════════════════════════════════════
@@ -1398,15 +1584,12 @@ function openEdit(mac) {
   document.getElementById('editNotes').value       = d.notes || '';
   document.getElementById('editModal').classList.add('open');
 }
-
 function closeModal() {
   document.getElementById('editModal').classList.remove('open');
 }
-
 document.getElementById('editModal').addEventListener('click', e => {
   if (e.target === document.getElementById('editModal')) closeModal();
 });
-
 async function saveDevice() {
   const mac = document.getElementById('editMac').value;
   const payload = {
@@ -1420,15 +1603,207 @@ async function saveDevice() {
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify(payload)
   }).then(r => r.json());
-
   if (res.success) {
-    toast('✅ Dispositivo actualizado.', 'ok');
+    toast('<i class="fa-solid fa-circle-check"></i> Dispositivo actualizado.', 'ok');
     closeModal();
     loadDevices();
   } else {
     toast('❌ Error al guardar.', 'error');
   }
 }
+
+// ══════════════════════════════════════════════════════
+//  DEVICE DETAIL MODAL (Ficha Completa)
+// ══════════════════════════════════════════════════════
+function closeDeviceDetail() {
+  document.getElementById('deviceDetailModal').classList.remove('open');
+}
+document.getElementById('deviceDetailModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('deviceDetailModal')) closeDeviceDetail();
+});
+async function openDeviceDetail(mac) {
+  document.getElementById('devDetailName').textContent = 'Cargando...';
+  document.getElementById('devDetailBody').innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);"><i class="fa-solid fa-spinner fa-spin" style="font-size:28px;"></i></div>';
+  document.getElementById('deviceDetailModal').classList.add('open');
+
+  let d;
+  try {
+    d = await fetch(`/api/device?mac=${encodeURIComponent(mac)}`).then(r => r.json());
+  } catch(e) {
+    document.getElementById('devDetailBody').innerHTML = '<div style="color:#f87171;padding:20px;">Error al cargar los datos.</div>';
+    return;
+  }
+
+  const displayName = d.alias || d.hostname || `device-${(d.ip||'').replace(/\./g,'-')}`;
+  document.getElementById('devDetailName').textContent = displayName;
+
+  const statusColors = {online:'#22c55e', offline:'#ef4444', unknown:'#94a3b8'};
+  const statusColor  = statusColors[d.status] || '#94a3b8';
+  document.getElementById('devDetailStatus').innerHTML =
+    `<span style="background:${statusColor}22;color:${statusColor};border:1px solid ${statusColor}55;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${statusColor};margin-right:5px;"></span>${d.status||'Desconocido'}</span>`;
+
+  const srcMap = {
+    wazuh:'<span style="background:rgba(99,102,241,0.18);color:#818cf8;border:1px solid rgba(99,102,241,0.35);border-radius:20px;padding:2px 10px;font-size:12px;"><i class="fa-solid fa-shield-halved"></i> Wazuh</span>',
+    both: '<span style="background:rgba(34,197,94,0.18);color:#4ade80;border:1px solid rgba(34,197,94,0.35);border-radius:20px;padding:2px 10px;font-size:12px;"><i class="fa-solid fa-layer-group"></i> Wazuh + Nmap</span>',
+    nmap: '<span style="background:rgba(234,179,8,0.18);color:#facc15;border:1px solid rgba(234,179,8,0.35);border-radius:20px;padding:2px 10px;font-size:12px;"><i class="fa-solid fa-triangle-exclamation"></i> Solo Nmap</span>'
+  };
+  document.getElementById('devDetailSource').innerHTML = srcMap[d.source] || '';
+
+  const itopBtn = document.getElementById('devDetailItopBtn');
+  if (d.itop_ci_id) {
+    itopBtn.style.display = '';
+    itopBtn.dataset.url = `http://localhost:8080/pages/UI.php?operation=details&class=Server&id=${d.itop_ci_id}`;
+  } else { itopBtn.style.display = 'none'; }
+
+  const iconMap = { wazuh:'fa-shield-halved', both:'fa-layer-group', nmap:'fa-network-wired' };
+  document.getElementById('devDetailIcon').innerHTML =
+    `<i class="fa-solid ${iconMap[d.source]||'fa-server'}" style="color:#818cf8;"></i>`;
+
+  // ── helpers ──────────────────────────────────────────────────────────────
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function prop(label, value, mono=false) {
+    const v = (value !== null && value !== undefined && value !== '') ? value : null;
+    return `<tr>
+      <td style="width:42%;padding:9px 14px;font-size:12px;color:var(--text-muted);font-weight:600;border-bottom:1px solid var(--border-color);vertical-align:top;">${label}</td>
+      <td style="padding:9px 14px;font-size:13px;color:var(--text-primary);border-bottom:1px solid var(--border-color);${mono?'font-family:monospace;':''}">${v !== null ? esc(String(v)) : '<span style="color:var(--text-muted);">—</span>'}</td>
+    </tr>`;
+  }
+  function proptable(rows) {
+    return `<table style="width:100%;border-collapse:collapse;">${rows}</table>`;
+  }
+
+  // ── uptime ──────────────────────────────────────────────────────────────
+  const totalEvents = (d.history_online||0) + (d.history_offline||0);
+  const uptimePct   = totalEvents > 0 ? Math.round((d.history_online / totalEvents) * 100) : null;
+  const uptimeColor = uptimePct >= 90 ? '#22c55e' : uptimePct >= 70 ? '#f59e0b' : '#ef4444';
+  const histDots = (d.history||[]).slice(-30).map(h =>
+    `<span title="${esc(h.timestamp)}: ${h.status}" style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${h.status==='online'?'#22c55e':'#ef4444'};margin:1px;" ></span>`
+  ).join('');
+
+  // ── TAB CONTENT ──────────────────────────────────────────────────────────
+  const tabGeneral = proptable(
+    prop('Nombre / Alias',   d.alias || d.hostname) +
+    prop('Hostname',         d.hostname,   true) +
+    prop('Dirección IP',     d.ip,         true) +
+    prop('MAC Address',      d.mac && !d.mac.startsWith('02:00') ? d.mac : null, true) +
+    prop('Fabricante',       d.vendor && !d.vendor.startsWith('(Sin') ? d.vendor : null) +
+    prop('Responsable',      d.owner) +
+    prop('Grupo / Área',     d.group_name) +
+    prop('Notas',            d.notes) +
+    prop('Último visto',     d.last_seen) +
+    prop('Estado',           d.status)
+  );
+
+  const hasHw = d.os_name || d.cpu_info || d.ram_mb;
+  const tabHardware = hasHw ? proptable(
+    prop('Sistema Operativo', d.os_name) +
+    prop('Procesador (CPU)',  d.cpu_info) +
+    prop('Memoria RAM',       d.ram_mb ? d.ram_mb + ' GB' : null)
+  ) : `<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:13px;"><i class="fa-solid fa-circle-info" style="margin-right:6px;"></i>No hay datos de hardware (requiere agente Wazuh)</div>`;
+
+  const agentAlert = d.wazuh_agent_id
+    ? `<div style="margin-bottom:12px;padding:8px 12px;background:rgba(99,102,241,0.12);border-left:3px solid #818cf8;border-radius:0 6px 6px 0;font-size:12px;color:#a5b4fc;"><i class="fa-solid fa-circle-check" style="margin-right:6px;"></i>Agente Wazuh instalado y reportando</div>`
+    : `<div style="margin-bottom:12px;padding:8px 12px;background:rgba(234,179,8,0.1);border-left:3px solid #facc15;border-radius:0 6px 6px 0;font-size:12px;color:#fde68a;"><i class="fa-solid fa-triangle-exclamation" style="margin-right:6px;"></i>Sin agente Wazuh — cobertura de seguridad pendiente</div>`;
+  const tabAgente = agentAlert + proptable(
+    prop('Wazuh Agent ID',        d.wazuh_agent_id, true) +
+    prop('iTop CI ID',            d.itop_ci_id) +
+    prop('iTop Interface ID',     d.itop_interface_id, true) +
+    prop('Fuente de detección',   d.source)
+  );
+
+  const tabHistoria = `
+    <div style="display:flex;gap:20px;padding:16px;align-items:flex-start;flex-wrap:wrap;">
+      ${uptimePct !== null ? `<div style="text-align:center;background:var(--bg-card);border:1px solid var(--border-color);border-radius:10px;padding:16px 24px;">
+        <div style="font-size:36px;font-weight:700;color:${uptimeColor};">${uptimePct}%</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;text-transform:uppercase;letter-spacing:0.5px;">Uptime</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${d.history_online} ✓ / ${d.history_offline} ✗</div>
+      </div>` : ''}
+      <div style="flex:1;min-width:200px;">
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;">Últimos 30 registros <span style="color:var(--accent);">■</span> Online <span style="color:#ef4444;">■</span> Offline</div>
+        <div style="display:flex;flex-wrap:wrap;gap:2px;">${histDots || '<span style="color:var(--text-muted);font-size:12px;">Sin historial registrado</span>'}</div>
+      </div>
+    </div>`;
+
+  // ── Software Tab Content ───────────────────────────────────────────────
+  const swList = d.software || [];
+  let tabSoftware = '';
+  if (swList.length > 0) {
+    const swRows = swList.map(s => `<tr>
+      <td style="padding:7px 12px;font-size:12px;font-weight:600;border-bottom:1px solid var(--border-color);color:var(--text-primary);">${esc(s.name)}</td>
+      <td style="padding:7px 12px;font-size:12px;font-family:monospace;border-bottom:1px solid var(--border-color);color:var(--text-muted);">${esc(s.version || '—')}</td>
+      <td style="padding:7px 12px;font-size:12px;border-bottom:1px solid var(--border-color);color:var(--text-muted);">${esc(s.vendor || '—')}</td>
+      <td style="padding:7px 12px;font-size:12px;font-family:monospace;border-bottom:1px solid var(--border-color);color:var(--text-muted);">${esc(s.arch || '—')}</td>
+    </tr>`).join('');
+
+    tabSoftware = `
+      <div style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:12px;font-weight:600;color:var(--text-muted);">${swList.length} paquetes instalados</span>
+        <input type="text" placeholder="Filtrar software..." oninput="filterModalSoftware(this)" style="padding:4px 10px;font-size:12px;border-radius:6px;border:1px solid var(--border-color);background:var(--bg-input);color:var(--text-primary);width:180px;">
+      </div>
+      <div style="max-height:280px;overflow-y:auto;border:1px solid var(--border-color);border-radius:8px;">
+        <table id="modalSwTable" style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr style="background:var(--bg-card);text-align:left;font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">
+              <th style="padding:8px 12px;border-bottom:1px solid var(--border-color);">Nombre</th>
+              <th style="padding:8px 12px;border-bottom:1px solid var(--border-color);">Versión</th>
+              <th style="padding:8px 12px;border-bottom:1px solid var(--border-color);">Proveedor</th>
+              <th style="padding:8px 12px;border-bottom:1px solid var(--border-color);">Arq.</th>
+            </tr>
+          </thead>
+          <tbody>${swRows}</tbody>
+        </table>
+      </div>`;
+  } else {
+    tabSoftware = `<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:13px;"><i class="fa-solid fa-box-open" style="margin-right:6px;"></i>No hay inventario de software (requiere agente Wazuh)</div>`;
+  }
+
+  // ── TABS STRUCTURE ───────────────────────────────────────────────────────
+  const tabs = [
+    { id:'tab-general',  label:'<i class="fa-solid fa-circle-info"></i> General',   content: tabGeneral  },
+    { id:'tab-hardware', label:'<i class="fa-solid fa-microchip"></i> Hardware',    content: tabHardware },
+    { id:'tab-software', label:`<i class="fa-solid fa-cubes"></i> Software (${swList.length})`, content: tabSoftware },
+    { id:'tab-agente',   label:'<i class="fa-solid fa-shield-halved"></i> Agente / CMDB', content: tabAgente },
+    { id:'tab-historia', label:'<i class="fa-solid fa-chart-line"></i> Historia',   content: tabHistoria }
+  ];
+
+
+  const tabNav = tabs.map((t,i) =>
+    `<button id="${t.id}-btn" onclick="switchDetailTab('${t.id}')"
+      style="padding:9px 16px;border:none;background:none;font-size:13px;font-weight:600;cursor:pointer;border-bottom:3px solid ${i===0?'var(--accent)':'transparent'};color:${i===0?'var(--accent)':'var(--text-muted)'};white-space:nowrap;">
+      ${t.label}
+    </button>`
+  ).join('');
+
+  const tabPanels = tabs.map((t,i) =>
+    `<div id="${t.id}" style="display:${i===0?'block':'none'};">${t.content}</div>`
+  ).join('');
+
+  document.getElementById('devDetailBody').innerHTML = `
+    <div style="border-bottom:1px solid var(--border-color);display:flex;gap:0;overflow-x:auto;margin:-24px -28px 0;padding:0 28px;">
+      ${tabNav}
+    </div>
+    <div style="margin-top:16px;">${tabPanels}</div>`;
+}
+function switchDetailTab(activeId) {
+  ['tab-general','tab-hardware','tab-software','tab-agente','tab-historia'].forEach(id => {
+    const panel = document.getElementById(id);
+    const btn   = document.getElementById(id+'-btn');
+    if (!panel || !btn) return;
+    const active = id === activeId;
+    panel.style.display = active ? 'block' : 'none';
+    btn.style.borderBottomColor = active ? 'var(--accent)' : 'transparent';
+    btn.style.color = active ? 'var(--accent)' : 'var(--text-muted)';
+  });
+}
+function filterModalSoftware(input) {
+  const q = input.value.toLowerCase();
+  const rows = document.querySelectorAll('#modalSwTable tbody tr');
+  rows.forEach(r => {
+    const text = r.textContent.toLowerCase();
+    r.style.display = text.includes(q) ? '' : 'none';
+  });
+}
+
 
 // ══════════════════════════════════════════════════════
 //  HISTORY MODAL & CHART
@@ -1438,14 +1813,12 @@ function openHistory(mac) {
   if (!d) return;
   const title = d.alias || d.hostname || `device-${mac.replace(/:/g,'-')}`;
   document.getElementById('historyModalTitle').textContent = `${title} (${mac})`;
-  
   fetch(`/api/devices/history?mac=${encodeURIComponent(mac)}`)
     .then(res => res.json())
     .then(history => {
       const lastStatusText = document.getElementById('historyLastStatus');
       const uptimeVal = document.getElementById('historyUptimePercent');
       const canvas = document.getElementById('uptime-chart');
-      
       if (history.length === 0) {
         lastStatusText.innerHTML = '<span class="badge badge-unknown">Desconocido</span>';
         uptimeVal.innerText = '100.0%';
@@ -1454,40 +1827,31 @@ function openHistory(mac) {
         document.getElementById('historyModal').classList.add('open');
         return;
       }
-      
       const onlineCount = history.filter(h => h.status === 'online').length;
       const totalCount = history.length;
       const uptimeRatio = (onlineCount / totalCount) * 100;
       uptimeVal.innerText = `${uptimeRatio.toFixed(1)}%`;
-      
       if (uptimeRatio >= 95) uptimeVal.style.color = 'var(--green)';
       else if (uptimeRatio >= 80) uptimeVal.style.color = 'var(--yellow)';
       else uptimeVal.style.color = 'var(--red)';
-      
       const latest = history[history.length - 1];
       lastStatusText.innerHTML = latest.status === 'online' 
         ? '<span class="badge badge-online"><span class="dot"></span> ONLINE</span>' 
         : '<span class="badge badge-offline"><span class="dot"></span> OFFLINE</span>';
-      
       drawUptimeChart(canvas, history);
     });
-    
   document.getElementById('historyModal').classList.add('open');
 }
-
 function closeHistoryModal() {
   document.getElementById('historyModal').classList.remove('open');
 }
-
 // Close history modal on outside click
 document.getElementById('historyModal').addEventListener('click', e => {
   if (e.target === document.getElementById('historyModal')) closeHistoryModal();
 });
-
 function drawUptimeChart(canvas, history) {
   canvas.onmousemove = null;
   canvas.onmouseleave = null;
-
   if (history.length < 2) {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1500,25 +1864,19 @@ function drawUptimeChart(canvas, history) {
     ctx.fillText('Esperando más registros de escaneo para graficar...', canvas.width / 2, canvas.height / 2);
     return;
   }
-
   const pts = history.slice(-20); // Keep last 20 points
-
   canvas.onmousemove = function(e) {
     const rect = canvas.getBoundingClientRect();
     const mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
     const mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
-    
     let hoveredPt = null;
     const radius = 10;
-    
     const paddingLeft = 85;
     const paddingRight = 25;
     const chartWidth = canvas.width - paddingLeft - paddingRight;
     const xStep = chartWidth / (pts.length - 1);
-    
     const yOnline = 30;
     const yOffline = 30 + (canvas.height - 30 - 35);
-
     for (let i = 0; i < pts.length; i++) {
       const x = paddingLeft + i * xStep;
       const y = pts[i].status === 'online' ? yOnline : yOffline;
@@ -1530,68 +1888,50 @@ function drawUptimeChart(canvas, history) {
     }
     drawUptimeChartRaw(canvas, pts, hoveredPt);
   };
-
   canvas.onmouseleave = function() {
     drawUptimeChartRaw(canvas, pts, null);
   };
-
   drawUptimeChartRaw(canvas, pts, null);
 }
-
 function drawUptimeChartRaw(canvas, pts, hoveredPt) {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  
   const width = canvas.width;
   const height = canvas.height;
-  
   const paddingLeft = 85;
   const paddingRight = 25;
   const paddingTop = 30;
   const paddingBottom = 35;
-  
   const chartWidth = width - paddingLeft - paddingRight;
   const chartHeight = height - paddingTop - paddingBottom;
-  
   ctx.fillStyle = '#0c1220';
   ctx.fillRect(0, 0, width, height);
-  
   const yOnline = paddingTop;
   const yOffline = paddingTop + chartHeight;
-  
   ctx.strokeStyle = '#1e2d50';
   ctx.lineWidth = 1;
   ctx.setLineDash([4, 4]);
-  
   ctx.beginPath();
   ctx.moveTo(paddingLeft, yOnline);
   ctx.lineTo(width - paddingRight, yOnline);
   ctx.stroke();
-  
   ctx.beginPath();
   ctx.moveTo(paddingLeft, yOffline);
   ctx.lineTo(width - paddingRight, yOffline);
   ctx.stroke();
-  
   ctx.setLineDash([]);
-  
   ctx.font = 'bold 11px Inter';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  
   ctx.fillStyle = '#22c55e';
   ctx.fillText('ONLINE ●', paddingLeft - 10, yOnline);
-  
   ctx.fillStyle = '#ef4444';
   ctx.fillText('OFFLINE ●', paddingLeft - 10, yOffline);
-  
   // Draw the step line
   ctx.strokeStyle = '#3b82f6';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  
   const xStep = chartWidth / (pts.length - 1);
-  
   for (let i = 0; i < pts.length; i++) {
     const x = paddingLeft + i * xStep;
     const y = pts[i].status === 'online' ? yOnline : yOffline;
@@ -1606,7 +1946,6 @@ function drawUptimeChartRaw(canvas, pts, hoveredPt) {
     }
   }
   ctx.stroke();
-  
   // Draw points
   for (let i = 0; i < pts.length; i++) {
     const x = paddingLeft + i * xStep;
@@ -1619,7 +1958,6 @@ function drawUptimeChartRaw(canvas, pts, hoveredPt) {
     ctx.lineWidth = 1;
     ctx.stroke();
   }
-  
   // Draw tooltip if hovered
   if (hoveredPt) {
     ctx.beginPath();
@@ -1627,33 +1965,27 @@ function drawUptimeChartRaw(canvas, pts, hoveredPt) {
     ctx.strokeStyle = '#3b82f6';
     ctx.lineWidth = 2;
     ctx.stroke();
-    
     const tipW = 160;
     const tipH = 46;
     let tipX = hoveredPt.x - tipW / 2;
     let tipY = hoveredPt.y - tipH - 10;
-    
     // Bounds check X
     if (tipX < 5) tipX = 5;
     if (tipX + tipW > width - 5) tipX = width - 5 - tipW;
-    
     // Bounds check Y: if it goes out of the top, flip below the point
     if (tipY < 5) {
       tipY = hoveredPt.y + 15;
     }
-    
     // Tooltip box
     ctx.fillStyle = 'rgba(11, 18, 32, 0.95)';
     ctx.strokeStyle = '#3b82f6';
     ctx.lineWidth = 1.5;
     ctx.fillRect(tipX, tipY, tipW, tipH);
     ctx.strokeRect(tipX, tipY, tipW, tipH);
-    
     // Tooltip text
     ctx.font = 'bold 11px Inter';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    
     // Status text (colored)
     if (hoveredPt.status === 'online') {
       ctx.fillStyle = '#22c55e';
@@ -1662,14 +1994,12 @@ function drawUptimeChartRaw(canvas, pts, hoveredPt) {
       ctx.fillStyle = '#ef4444';
       ctx.fillText('Estado: OFFLINE', tipX + 10, tipY + 8);
     }
-    
     // Timestamp (white)
     ctx.fillStyle = '#ffffff';
     ctx.font = '10px Inter';
     ctx.fillText(hoveredPt.timestamp, tipX + 10, tipY + 24);
   }
 }
-
 // ══════════════════════════════════════════════════════
 //  SETTINGS
 // ══════════════════════════════════════════════════════
@@ -1688,10 +2018,14 @@ async function loadSettings() {
     document.getElementById('schedule_type').value  = s.schedule_type || 'daily';
     document.getElementById('schedule_time').value  = s.schedule_time || '02:00';
     document.getElementById('schedule_interval').value = s.schedule_interval || '60';
+    document.getElementById('app_timezone').value   = s.app_timezone || 'America/Santiago';
+    document.getElementById('fortigate_enabled').checked = s.fortigate_enabled !== '0';
+    document.getElementById('fortigate_url').value   = s.fortigate_url || 'https://10.255.255.10:443';
+    document.getElementById('fortigate_token').value = s.fortigate_token || '';
+    document.getElementById('fortigate_vdom').value  = s.fortigate_vdom || 'root';
     toggleScheduleUI();
   } catch(_) {}
 }
-
 async function saveSettings() {
   const payload = {
     wazuh_url:         document.getElementById('wazuh_url').value,
@@ -1706,16 +2040,20 @@ async function saveSettings() {
     schedule_type:     document.getElementById('schedule_type').value,
     schedule_time:     document.getElementById('schedule_time').value,
     schedule_interval: document.getElementById('schedule_interval').value,
+    app_timezone:      document.getElementById('app_timezone').value,
+    fortigate_enabled: document.getElementById('fortigate_enabled').checked ? '1' : '0',
+    fortigate_url:     document.getElementById('fortigate_url').value.trim(),
+    fortigate_token:   document.getElementById('fortigate_token').value.trim(),
+    fortigate_vdom:    document.getElementById('fortigate_vdom').value.trim(),
   };
   const res = await fetch('/api/settings', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify(payload)
   }).then(r => r.json());
-  res.success ? toast('✅ Configuración guardada.', 'ok') : toast('❌ Error al guardar.', 'error');
+  res.success ? toast('<i class="fa-solid fa-circle-check"></i> Configuración guardada.', 'ok') : toast('❌ Error al guardar.', 'error');
   refreshStats();
 }
-
 async function saveSecuritySettings() {
   const pwd = document.getElementById('admin_password').value;
   if (!pwd) {
@@ -1728,26 +2066,22 @@ async function saveSecuritySettings() {
     body: JSON.stringify({ admin_password: pwd })
   }).then(r => r.json());
   if (res.success) {
-    toast('✅ Contraseña actualizada.', 'ok');
+    toast('<i class="fa-solid fa-circle-check"></i> Contraseña actualizada.', 'ok');
     document.getElementById('admin_password').value = '';
   } else {
     toast('❌ Error al guardar la contraseña.', 'error');
   }
 }
-
 async function logout() {
   await fetch('/api/logout', { method: 'POST' });
   window.location.reload();
 }
-
 function applyUserPermissions() {
   if (!currentUser) return;
-  
   const logoutBtn = document.querySelector("button[onclick='logout()']");
   if (logoutBtn) {
     logoutBtn.innerHTML = `🚪 Salir <span style="font-size:11px;color:var(--text-muted);margin-left:4px;">(${currentUser.username})</span>`;
   }
-  
   if (currentUser.role === 'admin') {
     document.getElementById('adminUserManagementBlock').style.display = 'block';
     const clearDbLogsBtn = document.getElementById('clearDbLogsBtn');
@@ -1757,21 +2091,17 @@ function applyUserPermissions() {
     // Si es solo lectura
     const syncBtn = document.getElementById('syncNowBtn');
     if (syncBtn) syncBtn.style.display = 'none';
-    
     const syncStopBtn = document.getElementById('syncStopBtn');
     if (syncStopBtn) syncStopBtn.style.display = 'none';
-    
     // Ocultar botones de guardar/probar config
     document.querySelectorAll('#tab-config button.btn-primary, #tab-config button.btn-ghost').forEach(b => {
       b.style.display = 'none';
     });
-    
     // Ocultar formulario de añadir segmentos
     const addSegBlock = document.querySelector('#cfg-segments div[style*="display:flex;gap:10px"]');
     if (addSegBlock) addSegBlock.style.display = 'none';
   }
 }
-
 async function loadUsers() {
   if (!currentUser || currentUser.role !== 'admin') return;
   try {
@@ -1790,25 +2120,21 @@ async function loadUsers() {
     }).join('');
   } catch(_) {}
 }
-
 async function addUser() {
   const username = document.getElementById('newUserUsername').value.trim();
   const password = document.getElementById('newUserPassword').value;
   const role = document.getElementById('newUserRole').value;
-  
   if (!username || !password) {
     toast('⚠️ Usuario y contraseña requeridos.', 'error');
     return;
   }
-  
   const res = await fetch('/api/users/add', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ username, password, role })
   }).then(r => r.json());
-  
   if (res.success) {
-    toast('✅ Usuario creado.', 'ok');
+    toast('<i class="fa-solid fa-circle-check"></i> Usuario creado.', 'ok');
     document.getElementById('newUserUsername').value = '';
     document.getElementById('newUserPassword').value = '';
     loadUsers();
@@ -1816,21 +2142,18 @@ async function addUser() {
     toast('❌ ' + res.message, 'error');
   }
 }
-
 async function deleteUser(username) {
   if (!confirm(`¿Estás seguro de que deseas eliminar al usuario "${username}"?`)) return;
   const res = await fetch(`/api/users/delete/${encodeURIComponent(username)}`, {
     method: 'POST'
   }).then(r => r.json());
-  
   if (res.success) {
-    toast('✅ Usuario eliminado.', 'ok');
+    toast('<i class="fa-solid fa-circle-check"></i> Usuario eliminado.', 'ok');
     loadUsers();
   } else {
     toast('❌ ' + res.message, 'error');
   }
 }
-
 async function syncStop() {
   if (!confirm('¿Estás seguro de que deseas detener la sincronización en curso?')) return;
   const btn = document.getElementById('syncStopBtn');
@@ -1839,7 +2162,7 @@ async function syncStop() {
   try {
     const res = await fetch('/api/sync/stop', { method: 'POST' }).then(r => r.json());
     if (res.success) {
-      toast('✅ Solicitud de cancelación enviada.', 'ok');
+      toast('<i class="fa-solid fa-circle-check"></i> Solicitud de cancelación enviada.', 'ok');
     } else {
       toast('⚠️ ' + (res.message || res.error || 'Error al detener sync'), 'error');
     }
@@ -1848,13 +2171,12 @@ async function syncStop() {
   }
   setTimeout(refreshStats, 1500);
 }
-
 async function clearDbLogs() {
   if (!confirm('¿Estás seguro de que deseas vaciar de forma permanente todo el historial de logs de la base de datos?')) return;
   try {
     const res = await fetch('/api/logs/clear', { method: 'POST' }).then(r => r.json());
     if (res.success) {
-      toast('✅ Historial de logs vaciado.', 'ok');
+      toast('<i class="fa-solid fa-circle-check"></i> Historial de logs vaciado.', 'ok');
       loadLogs();
     } else {
       toast('⚠️ ' + (res.message || res.error || 'Error al vaciar logs'), 'error');
@@ -1863,13 +2185,25 @@ async function clearDbLogs() {
     toast('❌ Error al vaciar logs', 'error');
   }
 }
-
 function toggleScheduleUI() {
   const type = document.getElementById('schedule_type').value;
   document.getElementById('schedTimePicker').style.display     = type === 'daily'    ? '' : 'none';
   document.getElementById('schedIntervalPicker').style.display = type === 'interval' ? '' : 'none';
 }
-
+async function testFortiGate() {
+  const el = document.getElementById('fortigateTestResult');
+  el.className = 'test-result'; el.textContent = '⏳ Probando conexión con FortiGate...'; el.style.display='block';
+  const res = await fetch('/api/test/fortigate', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      fortigate_url:   document.getElementById('fortigate_url').value.trim(),
+      fortigate_token: document.getElementById('fortigate_token').value.trim(),
+      fortigate_vdom:  document.getElementById('fortigate_vdom').value.trim()
+    })
+  }).then(r => r.json());
+  el.className = 'test-result ' + (res.success ? 'ok' : 'error');
+  el.textContent = res.success ? ('<i class="fa-solid fa-circle-check"></i> ' + (res.message || 'Conexión exitosa a FortiGate REST API')) : ('❌ Error: ' + (res.message || 'No se pudo conectar a FortiGate'));
+}
 async function testWazuh() {
   const el = document.getElementById('wazuhTestResult');
   el.className = 'test-result'; el.textContent = '⏳ Probando...'; el.style.display='block';
@@ -1882,9 +2216,8 @@ async function testWazuh() {
     })
   }).then(r => r.json());
   el.className = 'test-result ' + (res.success ? 'ok' : 'error');
-  el.textContent = res.success ? '✅ Conexión exitosa a Wazuh API' : '❌ Error: no se pudo conectar a Wazuh';
+  el.textContent = res.success ? '<i class="fa-solid fa-circle-check"></i> Conexión exitosa a Wazuh API' : '❌ Error: no se pudo conectar a Wazuh';
 }
-
 async function testItop() {
   const el = document.getElementById('itopTestResult');
   el.className = 'test-result'; el.textContent = '⏳ Probando...'; el.style.display='block';
@@ -1897,11 +2230,282 @@ async function testItop() {
     })
   }).then(r => r.json());
   el.className = 'test-result ' + (res.success ? 'ok' : 'error');
-  el.textContent = res.success ? '✅ Conexión exitosa a iTop REST API' : '❌ Error: no se pudo conectar a iTop';
+  el.textContent = res.success ? '<i class="fa-solid fa-circle-check"></i> Conexión exitosa a iTop REST API' : '❌ Error: no se pudo conectar a iTop';
 }
 
 // ══════════════════════════════════════════════════════
 //  SEGMENTS
+// ══════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════
+//  ESCANEO POR SEGMENTO
+// ══════════════════════════════════════════════════════
+const _scanning = {};
+
+// ══════════════════════════════════════════════════════
+//  DHCP FORTIGATE HISTORY
+// ══════════════════════════════════════════════════════
+let _dhcpData    = [];      // todos los registros cargados
+let _dhcpStatus  = 'ALL';   // filtro de estado activo
+let _dhcpSort    = { key: 'last_seen', asc: false };
+
+async function loadDhcpHistory() {
+  const body = document.getElementById('dhcpBody');
+  const countEl = document.getElementById('dhcpCountText');
+  if (!body) return;
+  body.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Consultando DHCP FortiGate y actualizando tabla...</td></tr>';
+  try {
+    // 1. Ejecutar consulta rápida directa al REST API de FortiGate
+    await fetch('/api/fortigate/dhcp-sync', { method: 'POST' }).then(r => r.json()).catch(() => {});
+    
+    // 2. Obtener datos actualizados de la DB
+    const url = '/api/fortigate/dhcp-history';
+    const data = await fetch(url).then(r => r.json());
+    _dhcpData = Array.isArray(data) ? data : [];
+    renderDhcpTable();
+  } catch(e) {
+    body.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:#ef4444;"><i class="fa-solid fa-circle-xmark"></i> Error al cargar historial DHCP: ' + e.message + '</td></tr>';
+  }
+}
+
+function renderDhcpTable() {
+  const body    = document.getElementById('dhcpBody');
+  const countEl = document.getElementById('dhcpCountText');
+  const search  = (document.getElementById('dhcpSearchInput')?.value || '').toLowerCase().trim();
+
+  let rows = _dhcpData.slice();
+
+  // Filtro estado
+  if (_dhcpStatus !== 'ALL') {
+    rows = rows.filter(r => r.status === _dhcpStatus);
+  }
+
+  // Búsqueda
+  if (search) {
+    rows = rows.filter(r =>
+      (r.ip        || '').toLowerCase().includes(search) ||
+      (r.mac       || '').toLowerCase().includes(search) ||
+      (r.hostname  || '').toLowerCase().includes(search) ||
+      (r.owner     || '').toLowerCase().includes(search) ||
+      (r.interface || '').toLowerCase().includes(search) ||
+      (r.vci       || '').toLowerCase().includes(search)
+    );
+  }
+
+  // Ordenamiento
+  const { key, asc } = _dhcpSort;
+  rows.sort((a, b) => {
+    const va = (a[key] || '').toString().toLowerCase();
+    const vb = (b[key] || '').toString().toLowerCase();
+    if (va < vb) return asc ? -1 : 1;
+    if (va > vb) return asc ? 1  : -1;
+    return 0;
+  });
+
+  if (countEl) countEl.textContent = `Total: ${rows.length} registros${_dhcpStatus !== 'ALL' ? ' (' + _dhcpStatus + ')' : ''}${search ? ' · filtrado' : ''}`;
+
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:40px;color:var(--text-muted);"><i class="fa-solid fa-ghost"></i> No se encontraron registros DHCP.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = rows.map(r => {
+    const isActive  = r.status === 'active';
+    const statusBadge = isActive
+      ? '<span style="background:rgba(34,197,94,.15);color:#22c55e;border:1px solid rgba(34,197,94,.3);border-radius:20px;padding:2px 10px;font-size:11px;font-weight:600;">🟢 Activo</span>'
+      : '<span style="background:rgba(239,68,68,.12);color:#ef4444;border:1px solid rgba(239,68,68,.25);border-radius:20px;padding:2px 10px;font-size:11px;font-weight:600;">🔴 Expirado</span>';
+    const rowStyle = isActive ? '' : 'opacity:0.7;';
+    const hostname = esc(r.hostname || '—');
+    const owner    = r.owner ? `<span style="background:rgba(99,102,241,0.15);color:#818cf8;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600;"><i class="fa-solid fa-user" style="margin-right:4px;"></i>${esc(r.owner)}</span>` : '<span style="color:var(--text-muted);font-style:italic;">—</span>';
+    const isReserved = r.reserved == 1 || r.reserved === true;
+    const leaseBadge = isReserved
+      ? '<span style="background:rgba(234,179,8,0.15);color:#facc15;border:1px solid rgba(234,179,8,0.3);border-radius:4px;padding:2px 6px;font-size:11px;font-weight:600;" title="Reserva estática de IP en FortiGate"><i class="fa-solid fa-thumbtack" style="margin-right:3px;"></i>Reserva</span>'
+      : '<span style="background:rgba(148,163,184,0.12);color:var(--text-muted);padding:2px 6px;border-radius:4px;font-size:11px;">Dinámica</span>';
+    const iface    = esc(r.interface || '—');
+    const vci      = esc(r.vci      || '—');
+    const expire   = r.expire_time ? r.expire_time.replace('T',' ').substring(0,16) : '—';
+    const first    = r.first_seen ? r.first_seen.replace('T',' ').substring(0,16) : '—';
+    const last     = r.last_seen  ? r.last_seen.replace('T',' ').substring(0,16)  : '—';
+    return `<tr style="${rowStyle}">
+      <td>${statusBadge}</td>
+      <td style="font-family:monospace;font-size:13px;font-weight:600;color:var(--accent);">${esc(r.ip)}</td>
+      <td style="font-family:monospace;font-size:12px;color:var(--text-secondary);">${esc(r.mac)}</td>
+      <td style="font-weight:500;">${r.hostname ? esc(r.hostname) : '<span style="color:var(--text-muted);font-style:italic;">—</span>'}</td>
+      <td>${owner}</td>
+      <td>${leaseBadge}</td>
+      <td style="font-size:12px;color:var(--text-secondary);">${iface}</td>
+      <td style="font-size:12px;color:var(--text-muted);">${vci}</td>
+      <td style="font-size:12px;color:var(--text-secondary);">${expire}</td>
+      <td style="font-size:12px;color:var(--text-secondary);">${first}</td>
+      <td style="font-size:12px;color:${isActive ? 'var(--text-secondary)' : 'var(--text-muted)'};">${last}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filterDhcpTable() {
+  renderDhcpTable();
+}
+
+function sortDhcp(key) {
+  if (_dhcpSort.key === key) {
+    _dhcpSort.asc = !_dhcpSort.asc;
+  } else {
+    _dhcpSort = { key, asc: true };
+  }
+  renderDhcpTable();
+}
+
+function dhcpSetStatus(status, btn) {
+  _dhcpStatus = status;
+  document.querySelectorAll('#dhcpStatusAll, #dhcpStatusActive, #dhcpStatusExpired').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderDhcpTable();
+}
+
+function exportDhcpCsv() {
+  // Descarga directamente desde el servidor para garantizar todos los datos
+  const a = document.createElement('a');
+  a.href = '/api/fortigate/dhcp-history/export';
+  a.download = 'dhcp_fortigate_historico.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  toast('<i class="fa-solid fa-file-excel"></i> Descargando CSV...', 'ok');
+}
+
+// ══════════════════════════════════════════════════════
+//  SCAN RESULTS
+// ══════════════════════════════════════════════════════
+async function loadScanResults() {
+  try {
+    const data = await fetch('/api/segments/scan-results').then(r => r.json());
+    const container = document.getElementById('scanResultsContainer');
+    if (!container) return;
+
+    if (!data.length) {
+      container.innerHTML = '<div style="color:var(--text-muted);padding:24px;text-align:center;">Sin segmentos configurados.</div>';
+      return;
+    }
+
+    container.innerHTML = data.map(seg => {
+      const lastScan = seg.scans && seg.scans.length ? seg.scans[0] : null;
+      const enabledBadge = seg.enabled
+        ? '<span style="background:rgba(34,197,94,.15);color:#22c55e;font-size:10px;padding:2px 8px;border-radius:99px;font-weight:600;">ACTIVO</span>'
+        : '<span style="background:rgba(239,68,68,.12);color:#ef4444;font-size:10px;padding:2px 8px;border-radius:99px;font-weight:600;">INACTIVO</span>';
+
+      const scanningNow = _scanning[seg.id];
+      const scanBtnTxt = scanningNow
+        ? '<i class="fa-solid fa-spinner fa-spin"></i> Escaneando...'
+        : '<i class="fa-solid fa-radar"></i> Escanear Ahora';
+
+      // Build history rows
+      const histRows = (seg.scans || []).map((sc, idx) => {
+        const isLatest = idx === 0;
+        const rowStyle = isLatest ? 'background:rgba(59,130,246,0.06);' : '';
+        return `<tr style="${rowStyle}">
+          <td style="padding:6px 10px;font-size:12px;color:var(--text-muted);">${sc.timestamp}</td>
+          <td style="padding:6px 10px;font-size:13px;font-weight:600;color:var(--text-main);">${sc.hosts_up}</td>
+          <td style="padding:6px 10px;font-size:12px;color:var(--text-muted);">${sc.duration_s}s</td>
+          ${isLatest ? '<td style="padding:6px 10px;"><span style="background:rgba(34,197,94,.15);color:#22c55e;font-size:10px;padding:2px 6px;border-radius:99px;">Último</span></td>' : '<td></td>'}
+        </tr>`;
+      }).join('');
+
+      const histTable = seg.scans && seg.scans.length ? `
+        <table style="width:100%;border-collapse:collapse;margin-top:12px;">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border);">
+              <th style="padding:4px 10px;font-size:11px;color:var(--text-muted);text-align:left;font-weight:600;text-transform:uppercase;">Fecha / Hora</th>
+              <th style="padding:4px 10px;font-size:11px;color:var(--text-muted);text-align:left;font-weight:600;text-transform:uppercase;">Hosts Up</th>
+              <th style="padding:4px 10px;font-size:11px;color:var(--text-muted);text-align:left;font-weight:600;text-transform:uppercase;">Duración</th>
+              <th style="padding:4px 10px;"></th>
+            </tr>
+          </thead>
+          <tbody>${histRows}</tbody>
+        </table>` : `<div style="color:var(--text-muted);font-size:12px;padding:12px 0;">Sin escaneos registrados aún. Ejecuta una sincronización o escanea este segmento.</div>`;
+
+      const lastScanInfo = lastScan
+        ? `<span style="font-size:12px;color:var(--text-muted);"><i class="fa-solid fa-clock" style="margin-right:4px;"></i>${lastScan.timestamp} &mdash; <b style="color:var(--text-main);">${lastScan.hosts_up} hosts</b> activos en ${lastScan.duration_s}s</span>`
+        : `<span style="font-size:12px;color:var(--text-muted);">Sin escaneos previos</span>`;
+
+      return `
+        <div class="stat-card" id="scan-seg-${seg.id}" style="padding:16px 20px;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                <i class="fa-solid fa-network-wired" style="color:var(--accent);font-size:16px;"></i>
+                <span style="font-size:16px;font-weight:700;color:var(--text-main);">${esc(seg.name)}</span>
+                ${enabledBadge}
+              </div>
+              <div style="font-size:13px;color:var(--text-secondary);margin-bottom:6px;"><code style="color:var(--cyan);">${esc(seg.network)}</code></div>
+              ${lastScanInfo}
+            </div>
+            <button class="btn btn-primary" id="scan-btn-${seg.id}"
+              onclick="scanSegment(${seg.id}, this)"
+              ${scanningNow ? 'disabled' : ''}
+              style="white-space:nowrap;">${scanBtnTxt}</button>
+          </div>
+          <details style="margin-top:12px;">
+            <summary style="cursor:pointer;font-size:12px;color:var(--text-muted);user-select:none;"><i class="fa-solid fa-chevron-right" style="font-size:10px;margin-right:4px;transition:transform .2s;"></i>Ver historial (${seg.scans.length} registros)</summary>
+            ${histTable}
+          </details>
+        </div>`;
+    }).join('');
+  } catch(e) {
+    console.error('loadScanResults error:', e);
+  }
+}
+
+async function scanSegment(segId, btn) {
+  if (_scanning[segId]) return;
+  _scanning[segId] = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Escaneando...';
+  }
+  try {
+    const res = await fetch(`/api/segments/scan/${segId}`, {method: 'POST'}).then(r => r.json());
+    if (res.success) {
+      toast(res.message || 'Escaneo iniciado', 'ok');
+      // Poll for completion by refreshing scan results every 5s
+      const poll = setInterval(async () => {
+        await loadScanResults();
+        // Check if a new scan appeared for this segment
+        const data = await fetch('/api/segments/scan-results').then(r => r.json());
+        const seg = data.find(s => s.id === segId);
+        if (seg && seg.scans.length > 0) {
+          const latestTs = seg.scans[0].timestamp;
+          const now = new Date();
+          const latestDate = new Date(latestTs);
+          const diffMs = now - latestDate;
+          // If latest scan was within last 5 minutes, we consider it done
+          if (diffMs < 300000) {
+            clearInterval(poll);
+            delete _scanning[segId];
+            await loadScanResults();
+          }
+        }
+      }, 5000);
+      // Max wait 10 min
+      setTimeout(() => { clearInterval(poll); delete _scanning[segId]; loadScanResults(); }, 600000);
+    } else {
+      toast('Error: ' + (res.message || 'No se pudo iniciar escaneo'), 'error');
+      delete _scanning[segId];
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-radar"></i> Escanear Ahora';
+      }
+    }
+  } catch(e) {
+    toast('Error de conexión al iniciar escaneo', 'error');
+    delete _scanning[segId];
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-radar"></i> Escanear Ahora';
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  SEGMENTS CONFIG
 // ══════════════════════════════════════════════════════
 async function loadSegments() {
   try {
@@ -1921,18 +2525,66 @@ async function loadSegments() {
           <div class="segment-net">${esc(s.network)}</div>
         </div>
         <div class="segment-actions">
+          <button class="btn btn-ghost btn-xs" onclick="openEditSegment(${s.id}, '${esc(s.name)}', '${esc(s.network)}')"><i class="fa-solid fa-pen-to-square"></i> Editar</button>
           <div class="toggle-switch ${s.enabled ? 'on' : ''}" onclick="toggleSegment(${s.id},this)" title="${s.enabled ? 'Desactivar' : 'Activar'}"></div>
-          <button class="btn btn-danger btn-xs" onclick="deleteSegment(${s.id})">🗑️</button>
+          <button class="btn btn-danger btn-xs" onclick="deleteSegment(${s.id})"><i class="fa-solid fa-trash"></i></button>
         </div>
       </div>
     `).join('');
   } catch(_) {}
 }
 
+function openEditSegment(id, name, net) {
+  document.getElementById('editSegId').value = id;
+  document.getElementById('editSegName').value = name;
+  document.getElementById('editSegNet').value = net;
+  document.getElementById('editSegModal').style.display = 'flex';
+}
+function closeEditSegment() {
+  document.getElementById('editSegModal').style.display = 'none';
+}
+function validateNetworkRange(net) {
+  // Detect loopback 127.x.x.x
+  const firstOctet = parseInt((net || '').split('.')[0], 10);
+  if (firstOctet === 127) {
+    return { valid: false, msg: `⚠️ La red '${net}' es un rango LOOPBACK (127.x.x.x) y no puede escanearse.\n\n¿Quisiste decir 172.27.x.x u otro rango privado?` };
+  }
+  if (firstOctet === 169 && parseInt((net || '').split('.')[1], 10) === 254) {
+    return { valid: false, msg: `⚠️ La red '${net}' es un rango link-local (169.254.x.x). No se puede escanear.` };
+  }
+  if (firstOctet >= 224 && firstOctet <= 239) {
+    return { valid: false, msg: `⚠️ La red '${net}' es un rango multicast. No se puede escanear.` };
+  }
+  return { valid: true };
+}
+async function saveEditSegment() {
+  const id   = document.getElementById('editSegId').value;
+  const name = document.getElementById('editSegName').value.trim();
+  const net  = document.getElementById('editSegNet').value.trim();
+  if (!name || !net) { toast('Nombre y subred requeridos', 'error'); return; }
+  const check = validateNetworkRange(net);
+  if (!check.valid) { alert(check.msg); return; }
+  const res = await fetch('/api/segments/edit', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({id, name, network: net})
+  }).then(r => r.json());
+  if (res.success) {
+    toast('Segmento actualizado.', 'ok');
+    closeEditSegment();
+    cachedSegments = [];
+    loadSegments();
+    loadDevices();
+  } else {
+    toast('Error: ' + (res.message || 'No se pudo actualizar'), 'error');
+  }
+}
+
 async function addSegment() {
   const name = document.getElementById('newSegName').value.trim();
   const net  = document.getElementById('newSegNet').value.trim();
   if (!name || !net) { toast('Completa nombre y red', 'error'); return; }
+  const check = validateNetworkRange(net);
+  if (!check.valid) { alert(check.msg); return; }
   const res = await fetch('/api/segments/add', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({name, network: net})
@@ -1940,29 +2592,25 @@ async function addSegment() {
   if (res.success) {
     document.getElementById('newSegName').value = '';
     document.getElementById('newSegNet').value  = '';
-    toast('✅ Segmento añadido.', 'ok');
+    toast('<i class="fa-solid fa-circle-check"></i> Segmento añadido.', 'ok');
     loadSegments();
   }
 }
-
 async function toggleSegment(id, el) {
   await fetch(`/api/segments/toggle/${id}`, {method:'POST'});
   el.classList.toggle('on');
   loadSegments();
 }
-
 async function deleteSegment(id) {
   if (!confirm('¿Eliminar este segmento?')) return;
   await fetch(`/api/segments/delete/${id}`, {method:'POST'});
   toast('🗑️ Segmento eliminado.', 'info');
   loadSegments();
 }
-
 // ══════════════════════════════════════════════════════
 //  LOGS
 // ══════════════════════════════════════════════════════
 let lastLogId = 0;
-
 function setLogFilter(f, btn) {
   logFilter = f;
   document.querySelectorAll('.log-toolbar .pill').forEach(p => p.classList.remove('active'));
@@ -1971,12 +2619,10 @@ function setLogFilter(f, btn) {
   document.getElementById('logConsole').innerHTML = '';
   loadLogs();
 }
-
 function clearLogs() {
   document.getElementById('logConsole').innerHTML = '';
   lastLogId = 0;
 }
-
 async function loadLogs() {
   try {
     const url = `/api/logs?limit=300${logFilter !== 'ALL' ? '&level=' + logFilter : ''}`;
@@ -1987,7 +2633,6 @@ async function loadLogs() {
     }
     const logs = await r.json();
     const console_ = document.getElementById('logConsole');
-
     // Render all (replace full content for simplicity with filter)
     const html = logs.slice().reverse().map(l => {
       const src = (l.source||'system').toLowerCase();
@@ -1997,15 +2642,12 @@ async function loadLogs() {
         <span class="log-msg ${l.level||'INFO'}">${esc(l.message||'')}</span>
       </div>`;
     }).join('');
-
     console_.innerHTML = html || '<div style="color:var(--text-muted);padding:20px;text-align:center">Sin logs disponibles.</div>';
-
     if (document.getElementById('autoScroll').checked) {
       console_.scrollTop = console_.scrollHeight;
     }
   } catch(_) {}
 }
-
 // ══════════════════════════════════════════════════════
 //  TOAST
 // ══════════════════════════════════════════════════════
@@ -2018,16 +2660,13 @@ function toast(msg, type='info') {
   setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(20px)'; t.style.transition='all .3s'; }, 3000);
   setTimeout(() => c.removeChild(t), 3400);
 }
-
 let serverClockInterval = null;
 let currentServerTime = null;
-
 function startServerClock(timeStr) {
   // Parse YYYY-MM-DD HH:MM:SS
   const parts = timeStr.split(' ');
   const dateParts = parts[0].split('-');
   const timeParts = parts[1].split(':');
-  
   currentServerTime = new Date(
     parseInt(dateParts[0]),
     parseInt(dateParts[1]) - 1,
@@ -2036,22 +2675,40 @@ function startServerClock(timeStr) {
     parseInt(timeParts[1]),
     parseInt(timeParts[2])
   );
-  
   if (serverClockInterval) clearInterval(serverClockInterval);
-  
   serverClockInterval = setInterval(() => {
     currentServerTime.setSeconds(currentServerTime.getSeconds() + 1);
-    
     const y = currentServerTime.getFullYear();
     const mo = String(currentServerTime.getMonth() + 1).padStart(2, '0');
     const d = String(currentServerTime.getDate()).padStart(2, '0');
     const h = String(currentServerTime.getHours()).padStart(2, '0');
     const mi = String(currentServerTime.getMinutes()).padStart(2, '0');
     const s = String(currentServerTime.getSeconds()).padStart(2, '0');
-    
     document.getElementById('serverTimeLabel').textContent = `${y}-${mo}-${d} ${h}:${mi}:${s}`;
   }, 1000);
 }
 </script>
+<!-- MODAL: EDIT SEGMENT -->
+<div class="modal-overlay" id="editSegModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:9999;align-items:center;justify-content:center;">
+  <div class="modal-card" style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:24px;width:100%;max-width:420px;box-shadow:0 8px 32px rgba(0,0,0,0.5);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h3 style="font-size:16px;font-weight:600;color:var(--text-main)"><i class="fa-solid fa-pen-to-square"></i> Editar Segmento de Red</h3>
+      <button onclick="closeEditSegment()" style="background:none;border:none;color:var(--text-muted);font-size:18px;cursor:pointer;">&times;</button>
+    </div>
+    <input type="hidden" id="editSegId">
+    <div class="form-group" style="margin-bottom:12px;">
+      <label class="form-label" style="font-size:12px;margin-bottom:4px;display:block;">Nombre del Segmento</label>
+      <input type="text" class="form-input" id="editSegName" placeholder="ej: LAN Oficina" style="width:100%;">
+    </div>
+    <div class="form-group" style="margin-bottom:20px;">
+      <label class="form-label" style="font-size:12px;margin-bottom:4px;display:block;">Subred CIDR</label>
+      <input type="text" class="form-input" id="editSegNet" placeholder="ej: 192.168.1.0/24" style="width:100%;">
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn btn-ghost" onclick="closeEditSegment()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveEditSegment()"><i class="fa-solid fa-floppy-disk"></i> Guardar Cambios</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
